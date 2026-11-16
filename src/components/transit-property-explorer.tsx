@@ -9,8 +9,8 @@ import {
 } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import Image from "next/image";
-import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
+import Link from "@/components/navigation-link";
 import { transitMap, transitStations } from "@/lib/listing-reference-data";
 import type { Property, TransitConnection } from "@/lib/properties";
 
@@ -138,12 +138,12 @@ export default function TransitPropertyExplorer({
                           color: station.lineTextColor,
                         }}
                       >
-                        {station.lineCode}
+                        {station.transportType}
                       </span>
                       <span>
                         <strong>{station.station}</strong>
                         <small>
-                          {station.properties.length} nearby{" "}
+                          {station.line} · {station.properties.length} nearby{" "}
                           {station.properties.length === 1
                             ? "property"
                             : "properties"}

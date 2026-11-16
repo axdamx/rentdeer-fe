@@ -7,6 +7,7 @@ const ts = require("typescript");
 
 function load(relative, overrides = {}) {
   const filename = path.resolve(__dirname, relative);
+  if (filename.endsWith(".json")) return require(filename);
   const compiled = new Module(filename, module);
   compiled.filename = filename;
   compiled.paths = module.paths;
@@ -17,7 +18,10 @@ function load(relative, overrides = {}) {
         ? load(
             path.relative(
               __dirname,
-              path.resolve(path.dirname(filename), `${name}.ts`),
+              path.resolve(
+                path.dirname(filename),
+                name.endsWith(".json") ? name : `${name}.ts`,
+              ),
             ),
             overrides,
           )
@@ -27,6 +31,7 @@ function load(relative, overrides = {}) {
       compilerOptions: {
         module: ts.ModuleKind.CommonJS,
         target: ts.ScriptTarget.ES2022,
+        esModuleInterop: true,
       },
     }).outputText,
     filename,
@@ -325,6 +330,25 @@ test("1000 rental options paginate without duplicates or omissions", async () =>
     seen.push(...result.data.map((unit) => unit.slug));
   }
   assert.equal(new Set(seen).size, 1000);
+});
+
+test("mobile room pagination keeps every matching option accessible in pages of four", () => {
+  const slugs = [];
+  const filters = rental.readRentalOptionFilters(
+    new URLSearchParams("pageSize=4"),
+  );
+  for (let page = 1; page <= 250; page++) {
+    const result = rental.paginateRentalOptions(units, { ...filters, page });
+    assert.equal(result.data.length, 4);
+    assert.equal(result.pageSize, 4);
+    slugs.push(...result.data.map((unit) => unit.slug));
+  }
+  assert.equal(new Set(slugs).size, 1000);
+  assert.equal(
+    rental.readRentalOptionFilters(new URLSearchParams("pageSize=1000"))
+      .pageSize,
+    9,
+  );
 });
 
 test("room type and availability filter the full catalogue before pagination and exclude draft rooms", () => {

@@ -44,7 +44,7 @@ function StationIdentity({ station }: { station: TransitStation }) {
         style={{ background: station.lineColor, color: station.lineTextColor }}
         aria-hidden="true"
       >
-        {station.lineCode}
+        {station.transportType}
       </span>
       <span>
         <strong>{station.station}</strong>

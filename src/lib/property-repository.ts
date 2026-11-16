@@ -16,10 +16,12 @@ import {
 import {
   defaultPropertySearch,
   filterFallbackProperties,
+  interpretPropertySearch,
   positiveInteger,
   propertyLocationFilter,
   roomTypeDatabaseValues,
   safePropertyKeyword,
+  searchFacilities,
 } from "@/lib/property-search";
 import {
   type EnquiryContext,
@@ -287,12 +289,13 @@ export type PropertyListOptions = {
   minPrice?: number;
   maxPrice?: number;
   furnishedOnly?: boolean;
+  facility?: string;
 };
 
 export async function listProperties(options: PropertyListOptions = {}) {
   const requestedPage = positiveInteger(options.page, 1);
   const pageSize = positiveInteger(options.pageSize, 24, 100);
-  const filters = {
+  const search = {
     ...defaultPropertySearch,
     query: options.query ?? "",
     city: options.city ?? "All locations",
@@ -303,7 +306,10 @@ export async function listProperties(options: PropertyListOptions = {}) {
     minPrice: Math.max(0, options.minPrice || 0),
     maxPrice: Math.max(0, options.maxPrice || 0),
     furnishedOnly: options.furnishedOnly ?? false,
+    facility:
+      searchFacilities.find((facility) => facility === options.facility) ?? "",
   };
+  const filters = options.admin ? search : interpretPropertySearch(search);
   if (!hasSupabaseEnv()) {
     const filtered = filterFallbackProperties(
       fallbackProperties,
@@ -338,6 +344,9 @@ export async function listProperties(options: PropertyListOptions = {}) {
   const select =
     propertySelect +
     (requiresUnit ? ", matching_rentals:rental_options!inner(id)" : "") +
+    (filters.facility
+      ? ", matching_facilities:property_facilities!inner(facilities!inner(name))"
+      : "") +
     (keyword ? ", search_rentals:rental_options(id)" : "");
   let query = supabase.from("properties").select(select, { count: "exact" });
 
@@ -355,6 +364,8 @@ export async function listProperties(options: PropertyListOptions = {}) {
   }
   const locationFilter = propertyLocationFilter(filters.city);
   if (locationFilter) query = query.or(locationFilter);
+  if (filters.facility)
+    query = query.eq("matching_facilities.facilities.name", filters.facility);
   if (requiresUnit) {
     if (!options.admin)
       query = query.eq("matching_rentals.status", "published");
@@ -491,6 +502,11 @@ export async function listRentalOptions(
   slug: string,
   filters: RentalOptionFilters,
 ): Promise<RentalOptionsResponse | null> {
+  const pageSize = positiveInteger(
+    filters.pageSize,
+    RENTAL_OPTIONS_PAGE_SIZE,
+    RENTAL_OPTIONS_PAGE_SIZE,
+  );
   if (!hasSupabaseEnv()) {
     const property = fallbackProperties.find(
       (item) =>
@@ -522,8 +538,8 @@ export async function listRentalOptions(
   if (filters.availability !== "all")
     query = query.eq("availability", filters.availability);
   const { data, count, error } = await query.range(
-    (filters.page - 1) * RENTAL_OPTIONS_PAGE_SIZE,
-    filters.page * RENTAL_OPTIONS_PAGE_SIZE - 1,
+    (filters.page - 1) * pageSize,
+    filters.page * pageSize - 1,
   );
   if (error?.code === "PGRST103" && filters.page > 1)
     return listRentalOptions(slug, { ...filters, page: 1 });
@@ -537,7 +553,7 @@ export async function listRentalOptions(
     ),
     total: count ?? 0,
     page: count ? filters.page : 1,
-    pageSize: RENTAL_OPTIONS_PAGE_SIZE,
+    pageSize,
   };
 }
 

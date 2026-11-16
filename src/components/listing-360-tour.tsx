@@ -3,8 +3,8 @@
 import { Expand, Move3d, Play, X } from "lucide-react";
 import { motion } from "motion/react";
 import dynamic from "next/dynamic";
-import Link from "next/link";
 import { useState } from "react";
+import Link from "@/components/navigation-link";
 import {
   Dialog,
   DialogContent,

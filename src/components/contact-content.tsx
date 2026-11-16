@@ -2,8 +2,8 @@
 
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { Sparkles } from "lucide-react";
-import Link from "next/link";
 import { type FormEvent, useEffect, useRef, useState } from "react";
+import Link from "@/components/navigation-link";
 import SiteFooter from "@/components/site-footer";
 import SiteHeader from "@/components/site-header";
 import { apiRequest } from "@/lib/api-client";

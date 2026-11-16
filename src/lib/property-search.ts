@@ -1,7 +1,10 @@
+import referenceData from "../data/listing-reference-data.json";
 import { localAreas, matchesPropertyLocation } from "./local-areas";
 import { type Property, roomTypes } from "./properties";
 
 export const LISTINGS_PAGE_SIZE = 9;
+export const MOBILE_LISTINGS_PAGE_SIZE = 4;
+export const searchFacilities = referenceData.facilities;
 export const roomTypeDatabaseValues: Record<string, string> = {
   "Master Bedroom": "master_bedroom",
   "Medium Bedroom": "medium_bedroom",
@@ -18,6 +21,7 @@ export type PropertySearch = {
   minPrice: number;
   maxPrice: number;
   furnishedOnly: boolean;
+  facility: string;
 };
 
 export const defaultPropertySearch: PropertySearch = {
@@ -27,7 +31,128 @@ export const defaultPropertySearch: PropertySearch = {
   minPrice: 0,
   maxPrice: 0,
   furnishedOnly: false,
+  facility: "",
 };
+
+const facilityAliases: Record<string, string[]> = {
+  "Gym centre": ["gym", "gymnasium"],
+  "Swimming pool": ["pool"],
+  "24-hour security": ["security", "24 hour security"],
+  "Laundry room": ["laundry", "laundry area"],
+  "BBQ area": ["bbq", "barbecue"],
+};
+
+const roomAliases: [string, RegExp][] = [
+  ["Master Bedroom", /\bmaster\s+(?:bedroom|room)\b/i],
+  ["Medium Bedroom", /\bmedium\s+(?:bedroom|room)\b/i],
+  ["Single Bedroom", /\bsingle\s+(?:bedroom|room)\b/i],
+  ["Small Room", /\bsmall\s+(?:bedroom|room)\b/i],
+  ["Soho/Studio", /\b(?:soho(?:\s*\/\s*studio)?|studio)\b/i],
+  ["Whole Unit", /\bwhole\s+(?:unit|apartment)\b/i],
+];
+
+const escapePattern = (value: string) =>
+  value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+export function matchesFacility(value: string, selected: string) {
+  return [selected, ...(facilityAliases[selected] ?? [])].some(
+    (name) => name.toLowerCase() === value.toLowerCase(),
+  );
+}
+
+// Translate common phrases to existing filters; no AI, extra requests or SQL parser.
+// Explicit dropdown choices take precedence over phrases in the keyword field.
+export function interpretPropertySearch(input: PropertySearch): PropertySearch {
+  const filters = { ...input };
+  let text = input.query.trim().slice(0, 200);
+  let interpreted = false;
+  for (const [type, pattern] of roomAliases) {
+    if (pattern.test(text)) {
+      if (filters.type === "All") filters.type = type;
+      text = text.replace(pattern, " ");
+      interpreted = true;
+      break;
+    }
+  }
+  // Full facility names take precedence over short aliases (e.g. Outdoor gym).
+  const facilities = searchFacilities
+    .flatMap((facility) =>
+      [facility, ...(facilityAliases[facility] ?? [])].map((phrase) => ({
+        facility,
+        phrase,
+      })),
+    )
+    .sort((a, b) => b.phrase.length - a.phrase.length);
+  for (const { facility, phrase } of facilities) {
+    const pattern = new RegExp(`\\b${escapePattern(phrase)}\\b`, "i");
+    if (pattern.test(text)) {
+      if (!filters.facility) filters.facility = facility;
+      text = text.replace(pattern, " ");
+      interpreted = true;
+      break;
+    }
+  }
+  const amount = "(?:RM\\s*)?([\\d,]+)";
+  const range = new RegExp(
+    `\\b(?:between\\s+)?${amount}\\s*(?:-|to|and)\\s*${amount}\\b`,
+    "i",
+  );
+  const ceiling = new RegExp(
+    `\\b(under|below|less than|up to|at most|max(?:imum)?)\\s*${amount}\\b`,
+    "i",
+  );
+  const floor = new RegExp(
+    `\\b(over|above|more than|from|at least|min(?:imum)?)\\s*${amount}\\b`,
+    "i",
+  );
+  const exact = /\bRM\s*([\d,]+)\b|^\s*(\d+)\s*$/i;
+  const match =
+    text.match(range) ??
+    text.match(ceiling) ??
+    text.match(floor) ??
+    text.match(exact);
+  if (match) {
+    let min = 0;
+    let max = 0;
+    const number = (value: string) => Number(value.replaceAll(",", ""));
+    if (range.test(match[0])) {
+      min = number(match[1]);
+      max = number(match[2]);
+    } else if (ceiling.test(match[0])) {
+      max =
+        number(match[2]) -
+        (/^(under|below|less than)$/i.test(match[1]) ? 1 : 0);
+    } else if (floor.test(match[0])) {
+      min =
+        number(match[2]) + (/^(over|above|more than)$/i.test(match[1]) ? 1 : 0);
+    } else {
+      min = max = number(match[1] ?? match[2]);
+    }
+    if (
+      Number.isSafeInteger(min) &&
+      Number.isSafeInteger(max) &&
+      min >= 0 &&
+      max >= 0 &&
+      (floor.test(match[0]) ? min > 0 : max > 0 && max >= min) &&
+      Math.max(min, max) <= 1_000_000
+    ) {
+      if (!filters.minPrice && !filters.maxPrice) {
+        filters.minPrice = min;
+        filters.maxPrice = max;
+      }
+      text = text.replace(match[0], " ");
+      interpreted = true;
+    }
+  }
+  filters.query = interpreted
+    ? text
+        .replace(/\b(?:with|and|in|at|for|per month|monthly)\b/gi, " ")
+        .replace(/[,;]+/g, " ")
+        .replace(/\s+/g, " ")
+        .trim()
+    : text;
+  return filters;
+}
 
 export function positiveInteger(
   value: unknown,
@@ -48,14 +173,16 @@ export function readPropertySearch(params: Pick<URLSearchParams, "get">) {
     budget.every((value) => Number.isFinite(value) && value >= 0) &&
     (budget[1] === 0 || budget[1] >= budget[0]);
   const type = params.get("type");
-  return {
+  return interpretPropertySearch({
     query: (params.get("query") ?? "").trim().slice(0, 200),
     city: area?.name ?? params.get("city") ?? "All locations",
     type: roomTypes.find((item) => item === type) ?? "All",
     minPrice: validBudget ? budget[0] : 0,
     maxPrice: validBudget ? budget[1] : 0,
     furnishedOnly: params.get("furnished") === "true",
-  };
+    facility:
+      searchFacilities.find((item) => item === params.get("facility")) ?? "",
+  });
 }
 
 export function propertySearchParams(filters: PropertySearch, page = 1) {
@@ -66,6 +193,7 @@ export function propertySearchParams(filters: PropertySearch, page = 1) {
   if (filters.minPrice || filters.maxPrice)
     params.set("budget", `${filters.minPrice}-${filters.maxPrice}`);
   if (filters.furnishedOnly) params.set("furnished", "true");
+  if (filters.facility) params.set("facility", filters.facility);
   if (page > 1) params.set("page", String(page));
   return params;
 }
@@ -121,6 +249,10 @@ export function filterFallbackProperties(
       filters.furnishedOnly;
     return (
       text.includes(keyword) &&
+      (!filters.facility ||
+        property.facilities?.some((facility) =>
+          matchesFacility(facility, filters.facility),
+        )) &&
       matchesPropertyLocation(property, filters.city) &&
       (!requiresUnit ||
         units.some(

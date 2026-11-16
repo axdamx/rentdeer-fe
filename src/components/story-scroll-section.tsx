@@ -8,8 +8,8 @@ import {
   useSpring,
   useTransform,
 } from "motion/react";
-import Link from "next/link";
 import { useRef, useState } from "react";
+import Link from "@/components/navigation-link";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
 const stories = [

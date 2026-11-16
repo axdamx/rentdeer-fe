@@ -5,8 +5,8 @@ import AutoScroll from "embla-carousel-auto-scroll";
 import { ArrowLeft, ArrowRight, MapPin, Pause, Play } from "lucide-react";
 import { useReducedMotion } from "motion/react";
 import Image from "next/image";
-import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
+import Link from "@/components/navigation-link";
 import { Button } from "@/components/ui/button";
 import {
   Carousel,

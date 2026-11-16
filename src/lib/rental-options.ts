@@ -14,6 +14,7 @@ export type RentalOptionFilters = {
   type: string;
   availability: string;
   page: number;
+  pageSize?: number;
 };
 export type RentalOptionsResponse = {
   data: RentalUnit[];
@@ -33,6 +34,15 @@ export function readRentalOptionFilters(
       ? availability
       : "all",
     page: positiveInteger(params.get("optionsPage"), 1),
+    ...(params.get("pageSize")
+      ? {
+          pageSize: positiveInteger(
+            params.get("pageSize"),
+            RENTAL_OPTIONS_PAGE_SIZE,
+            RENTAL_OPTIONS_PAGE_SIZE,
+          ),
+        }
+      : {}),
   };
 }
 
@@ -40,6 +50,11 @@ export function paginateRentalOptions(
   units: RentalUnit[],
   filters: RentalOptionFilters,
 ): RentalOptionsResponse {
+  const pageSize = positiveInteger(
+    filters.pageSize,
+    RENTAL_OPTIONS_PAGE_SIZE,
+    RENTAL_OPTIONS_PAGE_SIZE,
+  );
   const filtered = units.filter(
     (unit) =>
       (!unit.status || unit.status === "published") &&
@@ -50,16 +65,13 @@ export function paginateRentalOptions(
   );
   const page = Math.min(
     filters.page,
-    Math.max(1, Math.ceil(filtered.length / RENTAL_OPTIONS_PAGE_SIZE)),
+    Math.max(1, Math.ceil(filtered.length / pageSize)),
   );
   return {
-    data: filtered.slice(
-      (page - 1) * RENTAL_OPTIONS_PAGE_SIZE,
-      page * RENTAL_OPTIONS_PAGE_SIZE,
-    ),
+    data: filtered.slice((page - 1) * pageSize, page * pageSize),
     total: filtered.length,
     page,
-    pageSize: RENTAL_OPTIONS_PAGE_SIZE,
+    pageSize,
   };
 }
 

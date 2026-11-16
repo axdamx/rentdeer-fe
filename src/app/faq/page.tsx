@@ -1,7 +1,7 @@
 "use client";
 
-import Link from "next/link";
 import { useState } from "react";
+import Link from "@/components/navigation-link";
 import SiteFooter from "@/components/site-footer";
 import SiteHeader from "@/components/site-header";
 

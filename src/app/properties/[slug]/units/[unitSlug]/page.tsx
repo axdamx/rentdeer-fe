@@ -1,8 +1,7 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import Listing360Tour from "@/components/listing-360-tour";
+import Link from "@/components/navigation-link";
 import PropertyGallery from "@/components/property-gallery";
-import PropertyLocationSection from "@/components/property-location-section";
 import SiteFooter from "@/components/site-footer";
 import SiteHeader from "@/components/site-header";
 import { getPropertyBySlug } from "@/lib/property-repository";
@@ -187,7 +186,6 @@ export default async function RentalUnitPage({
         </div>
       </section>
 
-      <PropertyLocationSection property={property} />
       <section className="rd-page-cta-section">
         <div className="about-cta detail-cta">
           <div>

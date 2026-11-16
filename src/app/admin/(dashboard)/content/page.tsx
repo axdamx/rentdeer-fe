@@ -2,9 +2,9 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { ArrowRight, Eye, ImageIcon, PanelsTopLeft } from "lucide-react";
-import Link from "next/link";
 import AdminNavigationSettings from "@/components/admin/admin-navigation-settings";
 import AdminPageHeader from "@/components/admin/admin-page-header";
+import Link from "@/components/navigation-link";
 import { withAdminFeedback } from "@/lib/admin-feedback";
 import { apiRequest } from "@/lib/api-client";
 import type { ContentPageInput } from "@/lib/listing-schema";

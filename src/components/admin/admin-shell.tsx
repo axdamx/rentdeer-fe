@@ -13,12 +13,13 @@ import {
   Settings,
   X,
 } from "lucide-react";
-import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { type ReactNode, useState } from "react";
+import Link from "@/components/navigation-link";
 import { withAdminFeedback } from "@/lib/admin-feedback";
 import { hasSupabaseEnv } from "@/lib/env";
 import { createClient } from "@/lib/supabase/client";
+import { useRouter } from "@/lib/use-navigation-router";
 
 const navigation = [
   ["Dashboard", "/admin/dashboard", LayoutDashboard],

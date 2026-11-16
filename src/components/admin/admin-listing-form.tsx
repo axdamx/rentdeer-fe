@@ -12,13 +12,12 @@ import {
   Save,
   Trash2,
 } from "lucide-react";
-import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import AdminAddressLookup from "@/components/admin/admin-address-lookup";
 import AdminListingInformation from "@/components/admin/admin-listing-information";
 import AdminTransitConnections from "@/components/admin/admin-transit-connections";
 import Listing360Tour from "@/components/listing-360-tour";
+import Link from "@/components/navigation-link";
 import PropertyLocationMap from "@/components/property-location-map";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -38,6 +37,7 @@ import type { Property } from "@/lib/properties";
 import { defaultPropertyDetails } from "@/lib/property-details";
 import { propertyLocation } from "@/lib/property-location";
 import { queryKeys } from "@/lib/query-keys";
+import { useRouter } from "@/lib/use-navigation-router";
 
 const steps = [
   "Property details",

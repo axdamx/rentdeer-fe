@@ -1,9 +1,9 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { type MouseEvent, Suspense, useEffect, useRef, useState } from "react";
+import Link from "@/components/navigation-link";
 import PropertyGallery from "@/components/property-gallery";
 import SiteFooter from "@/components/site-footer";
 import SiteHeader from "@/components/site-header";
@@ -21,14 +21,18 @@ import { apiRequest } from "@/lib/api-client";
 import { cities, type Property, roomTypes } from "@/lib/properties";
 import {
   defaultPropertySearch,
+  interpretPropertySearch,
   LISTINGS_PAGE_SIZE,
   type PropertySearch,
   paginationItems,
   positiveInteger,
   propertySearchParams,
   readPropertySearch,
+  searchFacilities,
 } from "@/lib/property-search";
 import { queryKeys } from "@/lib/query-keys";
+import { useListingPageSize } from "@/lib/use-listing-page-size";
+import { useRouter } from "@/lib/use-navigation-router";
 
 function SearchIcon() {
   return (
@@ -93,6 +97,7 @@ function PropertiesBrowser() {
   const searchKey = searchParams.toString();
   const applied = readPropertySearch(searchParams);
   const requestedPage = positiveInteger(searchParams.get("page"), 1);
+  const pageSize = useListingPageSize(LISTINGS_PAGE_SIZE);
   const [filters, setFilters] = useState(applied);
   const [previousSearchKey, setPreviousSearchKey] = useState(searchKey);
   // Keep the form in sync with links and browser back/forward navigation.
@@ -100,11 +105,13 @@ function PropertiesBrowser() {
     setPreviousSearchKey(searchKey);
     setFilters(applied);
   }
-  const { query, city, type, minPrice, maxPrice, furnishedOnly } = filters;
+  const { query, city, type, minPrice, maxPrice, furnishedOnly, facility } =
+    filters;
   const resultsRef = useRef<HTMLElement>(null);
   const params = propertySearchParams(applied, requestedPage);
-  params.set("pageSize", String(LISTINGS_PAGE_SIZE));
+  params.set("pageSize", String(pageSize ?? LISTINGS_PAGE_SIZE));
   const propertiesQuery = useQuery({
+    enabled: pageSize !== null,
     queryKey: queryKeys.properties.list({ search: params.toString() }),
     queryFn: ({ signal }) =>
       apiRequest<{
@@ -117,7 +124,9 @@ function PropertiesBrowser() {
   const properties = propertiesQuery.data?.data ?? [];
   const total = propertiesQuery.data?.total ?? 0;
   const page = propertiesQuery.data?.page ?? requestedPage;
-  const totalPages = Math.max(1, Math.ceil(total / LISTINGS_PAGE_SIZE));
+  const resultPageSize =
+    propertiesQuery.data?.pageSize ?? pageSize ?? LISTINGS_PAGE_SIZE;
+  const totalPages = Math.max(1, Math.ceil(total / resultPageSize));
   const searched = Boolean(propertySearchParams(applied).toString());
   const updateFilters = (patch: Partial<PropertySearch>) =>
     setFilters((current) => ({ ...current, ...patch }));
@@ -135,8 +144,9 @@ function PropertiesBrowser() {
       });
     });
   const applyFilters = (next = filters) => {
-    setFilters(next);
-    const queryString = propertySearchParams(next).toString();
+    const interpreted = interpretPropertySearch(next);
+    setFilters(interpreted);
+    const queryString = propertySearchParams(interpreted).toString();
     router.push(`/properties${queryString ? `?${queryString}` : ""}`, {
       scroll: false,
     });
@@ -163,6 +173,36 @@ function PropertiesBrowser() {
     if (propertiesQuery.data && page !== requestedPage)
       router.replace(normalizedHref, { scroll: false });
   }, [propertiesQuery.data, page, requestedPage, router, normalizedHref]);
+  const activeFilters = [
+    ...(applied.query
+      ? [{ label: `Keyword: ${applied.query}`, patch: { query: "" } }]
+      : []),
+    ...(applied.city !== "All locations"
+      ? [{ label: applied.city, patch: { city: "All locations" } }]
+      : []),
+    ...(applied.type !== "All"
+      ? [{ label: applied.type, patch: { type: "All" } }]
+      : []),
+    ...(applied.minPrice || applied.maxPrice
+      ? [
+          {
+            label:
+              applied.minPrice && applied.maxPrice
+                ? `RM${applied.minPrice.toLocaleString()}–RM${applied.maxPrice.toLocaleString()}`
+                : applied.maxPrice
+                  ? `Up to RM${applied.maxPrice.toLocaleString()}`
+                  : `From RM${applied.minPrice.toLocaleString()}`,
+            patch: { minPrice: 0, maxPrice: 0 },
+          },
+        ]
+      : []),
+    ...(applied.facility
+      ? [{ label: applied.facility, patch: { facility: "" } }]
+      : []),
+    ...(applied.furnishedOnly
+      ? [{ label: "Fully furnished", patch: { furnishedOnly: false } }]
+      : []),
+  ];
 
   return (
     <main className="listing-page">
@@ -180,14 +220,11 @@ function PropertiesBrowser() {
             </p>
           </div>
           <search className="search-panel" aria-label="Search properties">
-            <div
-              className="search-tabs"
-              role="tablist"
-              aria-label="Listing filters"
-            >
+            <fieldset className="search-tabs" aria-label="Listing filters">
               <button
                 type="button"
                 className={!furnishedOnly ? "is-selected" : ""}
+                aria-pressed={!furnishedOnly}
                 onClick={() =>
                   applyFilters({ ...filters, furnishedOnly: false })
                 }
@@ -197,16 +234,23 @@ function PropertiesBrowser() {
               <button
                 type="button"
                 className={furnishedOnly ? "is-selected" : ""}
+                aria-pressed={furnishedOnly}
                 onClick={() =>
                   applyFilters({ ...filters, furnishedOnly: true })
                 }
               >
                 Fully furnished
               </button>
-            </div>
-            <div className="search-row">
+            </fieldset>
+            <form
+              className="search-row"
+              onSubmit={(event) => {
+                event.preventDefault();
+                applyFilters();
+              }}
+            >
               <label>
-                <span>Search keyword</span>
+                <span>What are you looking for?</span>
                 <div className="input-with-icon">
                   <SearchIcon />
                   <input
@@ -214,10 +258,9 @@ function PropertiesBrowser() {
                     onChange={(event) =>
                       updateFilters({ query: event.target.value })
                     }
-                    onKeyDown={(event) => {
-                      if (event.key === "Enter") applyFilters();
-                    }}
-                    placeholder="e.g. Damansara, master room"
+                    maxLength={200}
+                    aria-describedby="property-search-help"
+                    placeholder="Master room under RM900"
                   />
                 </div>
               </label>
@@ -265,16 +308,104 @@ function PropertiesBrowser() {
                       {label}
                     </option>
                   ))}
+                  {!prices.some(
+                    ([, min, max]) => min === minPrice && max === maxPrice,
+                  ) && (
+                    <option value={`${minPrice}-${maxPrice}`}>
+                      {minPrice && maxPrice
+                        ? `RM${minPrice} – RM${maxPrice}`
+                        : maxPrice
+                          ? `Up to RM${maxPrice}`
+                          : `From RM${minPrice}`}
+                    </option>
+                  )}
                 </select>
               </label>
-              <button
-                type="button"
-                className="rd-yellow-button search-submit"
-                onClick={() => applyFilters()}
-              >
+              <label>
+                <span>Facility</span>
+                <select
+                  value={facility}
+                  onChange={(event) =>
+                    updateFilters({ facility: event.target.value })
+                  }
+                >
+                  <option value="">Any facility</option>
+                  {searchFacilities.map((name) => (
+                    <option key={name}>{name}</option>
+                  ))}
+                </select>
+              </label>
+              <button type="submit" className="rd-yellow-button search-submit">
                 Search <SearchIcon />
               </button>
-            </div>
+            </form>
+            <p className="search-help" id="property-search-help">
+              Search by name or area, or try “master room under RM900 with gym”.
+              You can also combine the filters above.
+            </p>
+            <fieldset
+              className="search-shortcuts"
+              aria-label="Quick search filters"
+            >
+              <span>Quick filters</span>
+              {[
+                {
+                  label: "Under RM900",
+                  selected: minPrice === 0 && maxPrice === 899,
+                  patch: { minPrice: 0, maxPrice: maxPrice === 899 ? 0 : 899 },
+                },
+                {
+                  label: "Gym",
+                  selected: facility === "Gym centre",
+                  patch: {
+                    facility: facility === "Gym centre" ? "" : "Gym centre",
+                  },
+                },
+                {
+                  label: "Swimming pool",
+                  selected: facility === "Swimming pool",
+                  patch: {
+                    facility:
+                      facility === "Swimming pool" ? "" : "Swimming pool",
+                  },
+                },
+              ].map((shortcut) => (
+                <button
+                  key={shortcut.label}
+                  type="button"
+                  aria-pressed={shortcut.selected}
+                  onClick={() =>
+                    applyFilters({ ...filters, ...shortcut.patch })
+                  }
+                >
+                  {shortcut.label}
+                </button>
+              ))}
+            </fieldset>
+            {activeFilters.length > 0 && (
+              <fieldset
+                className="search-active-filters"
+                aria-label="Applied search filters"
+              >
+                {activeFilters.map(({ label, patch }) => (
+                  <button
+                    key={label}
+                    type="button"
+                    aria-label={`Remove ${label} filter`}
+                    onClick={() => applyFilters({ ...applied, ...patch })}
+                  >
+                    {label} <span aria-hidden="true">×</span>
+                  </button>
+                ))}
+                <button
+                  type="button"
+                  className="search-clear"
+                  onClick={() => applyFilters(defaultPropertySearch)}
+                >
+                  Clear all
+                </button>
+              </fieldset>
+            )}
             {searched && (
               <p className="search-feedback" aria-live="polite">
                 {propertiesQuery.isPending
@@ -372,9 +503,8 @@ function PropertiesBrowser() {
             </div>
             <div className="listing-pagination">
               <p className="listing-page-count" aria-live="polite">
-                Showing {(page - 1) * LISTINGS_PAGE_SIZE + 1}–
-                {Math.min(page * LISTINGS_PAGE_SIZE, total)} of {total}{" "}
-                properties
+                Showing {(page - 1) * resultPageSize + 1}–
+                {Math.min(page * resultPageSize, total)} of {total} properties
               </p>
               {totalPages > 1 && (
                 <Pagination aria-label="Listing pages">

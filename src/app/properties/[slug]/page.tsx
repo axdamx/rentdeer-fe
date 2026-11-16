@@ -1,6 +1,6 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import Link from "@/components/navigation-link";
 import PropertyGallery from "@/components/property-gallery";
 import PropertyLocationSection from "@/components/property-location-section";
 import RentalOptionsBrowser from "@/components/rental-options-browser";
@@ -221,7 +221,7 @@ export default async function PropertyDetailPage({
                       color: connection.station.lineTextColor,
                     }}
                   >
-                    {connection.station.lineCode}
+                    {connection.station.transportType}
                   </span>
                   <div>
                     <strong>{connection.station.station}</strong>

@@ -1,9 +1,9 @@
 import Image from "next/image";
-import Link from "next/link";
 import AboutParallaxIntro from "@/components/about-parallax-intro";
 import AnimatedTeamShowcase, {
   type TeamMember,
 } from "@/components/animated-team-showcase";
+import Link from "@/components/navigation-link";
 import RentalBeliefParallax from "@/components/rental-belief-parallax";
 import SiteFooter from "@/components/site-footer";
 import SiteHeader from "@/components/site-header";

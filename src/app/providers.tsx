@@ -2,12 +2,16 @@
 
 import { QueryClientProvider } from "@tanstack/react-query";
 import { useState } from "react";
+import NavigationLoadingModal from "@/components/navigation-loading-modal";
 import { makeQueryClient } from "@/lib/query-client";
 
 export default function Providers({ children }: { children: React.ReactNode }) {
   const [queryClient] = useState(makeQueryClient);
 
   return (
-    <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+    <QueryClientProvider client={queryClient}>
+      {children}
+      <NavigationLoadingModal />
+    </QueryClientProvider>
   );
 }

@@ -3,9 +3,9 @@
 import { useQuery } from "@tanstack/react-query";
 import { ArrowRight } from "lucide-react";
 import Image from "next/image";
-import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useRef } from "react";
+import Link from "@/components/navigation-link";
 import ResultsPagination from "@/components/results-pagination";
 import {
   Select,
@@ -26,6 +26,7 @@ import {
   rentalAvailability,
   rentalPrice,
 } from "@/lib/rental-options";
+import { useListingPageSize } from "@/lib/use-listing-page-size";
 
 export default function RentalOptionsBrowser({
   propertySlug,
@@ -38,14 +39,17 @@ export default function RentalOptionsBrowser({
 }) {
   const searchParams = useSearchParams();
   const pathname = usePathname();
+  const pageSize = useListingPageSize(RENTAL_OPTIONS_PAGE_SIZE);
   const filters = readRentalOptionFilters(searchParams);
   const sectionRef = useRef<HTMLElement>(null);
   const apiParams = new URLSearchParams({
     roomType: filters.type,
     availability: filters.availability,
     optionsPage: String(filters.page),
+    pageSize: String(pageSize ?? RENTAL_OPTIONS_PAGE_SIZE),
   });
   const optionsQuery = useQuery({
+    enabled: pageSize !== null,
     queryKey: ["rental-options", propertySlug, apiParams.toString()],
     queryFn: ({ signal }) =>
       apiRequest<RentalOptionsResponse>(
@@ -254,7 +258,7 @@ export default function RentalOptionsBrowser({
           <ResultsPagination
             page={data.page}
             total={data.total}
-            pageSize={RENTAL_OPTIONS_PAGE_SIZE}
+            pageSize={data.pageSize}
             noun="rental options"
             label="Rental option pages"
             className="rental-pagination"

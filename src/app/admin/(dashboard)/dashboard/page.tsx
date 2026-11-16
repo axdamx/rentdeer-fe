@@ -7,8 +7,8 @@ import {
   Plus,
   UsersRound,
 } from "lucide-react";
-import Link from "next/link";
 import AdminPageHeader from "@/components/admin/admin-page-header";
+import Link from "@/components/navigation-link";
 import { Button } from "@/components/ui/button";
 import { adminEnquiries } from "@/lib/admin-mock-data";
 import { hasSupabaseEnv } from "@/lib/env";

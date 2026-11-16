@@ -1,12 +1,12 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { type FormEvent, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { withAdminFeedback } from "@/lib/admin-feedback";
 import { createClient } from "@/lib/supabase/client";
+import { useRouter } from "@/lib/use-navigation-router";
 
 export default function ResetPasswordPage() {
   const router = useRouter();

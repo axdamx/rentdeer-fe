@@ -18,7 +18,6 @@ import {
 } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import Image from "next/image";
-import { useRouter } from "next/navigation";
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import LocalAreasSection from "@/components/local-areas-section";
 import SiteFooter from "@/components/site-footer";
@@ -26,6 +25,7 @@ import SiteHeader from "@/components/site-header";
 import StoryScrollSection from "@/components/story-scroll-section";
 import { apiRequest } from "@/lib/api-client";
 import type { SiteSettingsInput } from "@/lib/listing-schema";
+import { useRouter } from "@/lib/use-navigation-router";
 
 const fallbackHeroSlides: SiteSettingsInput["homepageHeroSlides"] = [
   {

@@ -8,9 +8,9 @@ import {
   Search,
   SlidersHorizontal,
 } from "lucide-react";
-import Link from "next/link";
 import { useDeferredValue, useState } from "react";
 import AdminPageHeader from "@/components/admin/admin-page-header";
+import Link from "@/components/navigation-link";
 import { Button } from "@/components/ui/button";
 import { withAdminFeedback } from "@/lib/admin-feedback";
 import { apiRequest } from "@/lib/api-client";
