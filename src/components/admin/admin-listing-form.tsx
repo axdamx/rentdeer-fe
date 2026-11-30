@@ -25,6 +25,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { withAdminFeedback } from "@/lib/admin-feedback";
 import { apiRequest } from "@/lib/api-client";
+import { parseDriveTour } from "@/lib/drive-tour";
 import { facilityOptions } from "@/lib/listing-reference-data";
 import {
   type PropertyInput,
@@ -966,14 +967,12 @@ export default function AdminListingForm({
                     />
                   </div>
                   <div className="admin-form-full admin-tour-field">
-                    <Label htmlFor={`tour-url-${index}`}>
-                      360° tour video URL
-                    </Label>
+                    <Label htmlFor={`tour-url-${index}`}>360° tour link</Label>
                     <Input
                       id={`tour-url-${index}`}
                       type="url"
                       value={option.virtualTourUrl ?? ""}
-                      placeholder="https://example.com/room-tour.mp4"
+                      placeholder="Paste a Google Drive file link or video URL"
                       aria-describedby={`tour-help-${index}`}
                       aria-invalid={
                         !virtualTourUrlSchema.safeParse(
@@ -985,18 +984,16 @@ export default function AdminListingForm({
                       }
                     />
                     <p id={`tour-help-${index}`}>
-                      Add a direct link to a hosted 360° equirectangular video
-                      (MP4 or WebM). YouTube, Matterport and webpage links are
-                      not supported. The video host must allow cross-origin
-                      playback. Leave blank to hide the 360° view for this
-                      rental option.
+                      Use a 360° equirectangular MP4 or WebM. For Google Drive,
+                      share the video file as Anyone with the link (Viewer) and
+                      keep downloads enabled. Hosted video URLs must allow
+                      cross-origin playback. Leave blank to hide the tour.
                     </p>
                     {!virtualTourUrlSchema.safeParse(
                       option.virtualTourUrl?.trim(),
                     ).success && (
                       <p className="admin-tour-error" role="alert">
-                        Enter a valid HTTP or HTTPS video URL, or leave it
-                        blank.
+                        Enter a Google Drive file link or a hosted video URL.
                       </p>
                     )}
                     {option.virtualTourUrl?.trim() && (
@@ -1005,7 +1002,11 @@ export default function AdminListingForm({
                           option.virtualTourUrl.trim(),
                         ).success && (
                           <Listing360Tour
-                            source={option.virtualTourUrl.trim()}
+                            source={
+                              parseDriveTour(option.virtualTourUrl.trim())
+                                ? `/api/admin/tour-preview?${new URLSearchParams({ source: option.virtualTourUrl.trim() })}`
+                                : option.virtualTourUrl.trim()
+                            }
                             title={option.title || `Rental option ${index + 1}`}
                           />
                         )}

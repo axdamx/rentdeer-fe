@@ -1,6 +1,8 @@
 import { z } from "zod";
 import { transitStationById } from "@/lib/listing-reference-data";
 import { localAreaListSchema } from "@/lib/local-areas";
+import { normalizePhone } from "./contact-links";
+import { isGoogleDriveTourHost, parseDriveTour } from "./drive-tour";
 import { defaultPropertyDetails } from "./property-details";
 
 export const publishStatuses = ["draft", "published", "archived"] as const;
@@ -30,9 +32,23 @@ export const virtualTourUrlSchema = z
     z
       .url({
         protocol: /^https?$/,
-        error: "Enter a valid HTTP or HTTPS video URL, or leave it blank.",
+        error: "Enter a valid Google Drive file link or hosted video URL.",
       })
       .max(3000)
+      .refine(
+        (source) => {
+          try {
+            const url = new URL(source);
+            return (
+              !isGoogleDriveTourHost(url.hostname) ||
+              parseDriveTour(source) !== null
+            );
+          } catch {
+            return false;
+          }
+        },
+        { error: "Use a Google Drive link to a single video file." },
+      )
       .or(z.literal("")),
   )
   .optional();
@@ -190,15 +206,26 @@ export const teamMemberInputSchema = z.object({
   imageAssetId: z.uuid().nullable().default(null),
 });
 
+const contactPhoneSchema = z
+  .string()
+  .trim()
+  .max(50)
+  .refine((phone) => !phone || normalizePhone(phone) !== null, {
+    message: "Enter a local Malaysian or international phone number.",
+  });
+
 export const siteSettingsInputSchema = z.object({
   siteName: z.string().trim().min(1).max(100),
   tagline: z.string().trim().max(200),
   primaryColour: z.string().regex(/^#[0-9a-fA-F]{6}$/),
   accentColour: z.string().regex(/^#[0-9a-fA-F]{6}$/),
-  companyEmail: z.email().or(z.literal("")),
-  tenantPhone: z.string().trim().max(50),
-  tenantWhatsapp: z.string().trim().max(50),
-  landlordWhatsapp: z.string().trim().max(50),
+  companyEmail: z
+    .string()
+    .trim()
+    .pipe(z.email().or(z.literal(""))),
+  tenantPhone: contactPhoneSchema,
+  tenantWhatsapp: contactPhoneSchema,
+  landlordWhatsapp: contactPhoneSchema,
   companyAddress: z.string().trim().max(1000),
   logo: siteImageSchema.nullable(),
   homepageHeroSlides: z.array(siteImageSchema).max(4),

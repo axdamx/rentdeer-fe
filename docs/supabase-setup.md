@@ -92,6 +92,41 @@ positions are maintained in
 `src/data/listing-reference-data.json`. Add a station there once, then admins
 can connect any number of properties to it without entering map metadata.
 
+## Room tours
+
+In the listing editor, paste the video file's Google Drive share link into the
+rental option's **360° tour link** field. Upload an equirectangular MP4 or WebM,
+set access to **Anyone with the link → Viewer**, and keep downloads enabled.
+Use the interactive preview in the editor to check the video, then open the
+published rental option in a signed-out window to verify playback and drag
+controls.
+
+RentDeer streams publicly downloadable Drive videos into its own 360° viewer.
+An optional server-side `GOOGLE_DRIVE_API_KEY` restricted to the Drive API lets
+the app try the Drive API as a video source. Hosted video URLs that allow
+cross-origin playback also work in the viewer.
+
+## Contact enquiries
+
+Open **Admin → Settings → Contact details** to update the public phone,
+tenant and landlord WhatsApp numbers, enquiry email, and office address.
+Tenant WhatsApp also controls the number used by listing buttons and the
+floating WhatsApp button.
+
+To send new contact form submissions to the configured enquiry email, set
+`RESEND_API_KEY` and `ENQUIRY_EMAIL_FROM` in the application environment. Use
+a From address on a verified Resend domain. The message sets the visitor's
+email as Reply-To. Every successful submission appears under **Admin →
+Enquiries → View message**. If automatic delivery is unavailable, the form
+saves the enquiry and offers a prefilled Gmail draft.
+
+## Property listing order
+
+Open **Admin → Listings** with all statuses selected and the search cleared.
+Drag a row by its handle to move it, or select the handle and enter a position
+to move across pages. The public catalogue displays published properties in
+that order. New properties are added at the end.
+
 ## Homepage local areas
 
 Open **Content → Homepage → Local areas**. The nine area/city labels are fixed

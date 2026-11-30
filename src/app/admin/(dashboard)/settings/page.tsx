@@ -86,9 +86,10 @@ export default function AdminSettingsPage() {
           errorMessage: "Unable to save site settings.",
         },
       ),
-    onSuccess: async ({ data }) => {
+    onSuccess: ({ data }) => {
       setForm(data);
-      await queryClient.invalidateQueries({ queryKey: ["site-settings"] });
+      queryClient.setQueryData(["admin", "settings"], { data });
+      queryClient.setQueryData(["site-settings"], { data });
     },
   });
 
@@ -254,7 +255,7 @@ export default function AdminSettingsPage() {
           <Button
             className="admin-primary-button"
             onClick={saveSettings}
-            disabled={saveMutation.isPending}
+            disabled={saveMutation.isPending || !settingsQuery.isSuccess}
           >
             <Save aria-hidden="true" />
             {saveMutation.isPending ? "Saving..." : "Save settings"}
@@ -508,7 +509,10 @@ export default function AdminSettingsPage() {
               <div>
                 <span>Company information</span>
                 <h2>Contact details</h2>
-                <p>Shared across the Contact page and website footer.</p>
+                <p>
+                  Set the public phone, WhatsApp numbers, email and office
+                  address.
+                </p>
               </div>
             </div>
             <div className="admin-form-grid">
@@ -522,11 +526,15 @@ export default function AdminSettingsPage() {
                     setField("companyEmail", event.target.value)
                   }
                 />
+                <p className="admin-field-note">
+                  Used for Gmail links and contact form delivery.
+                </p>
               </div>
               <div>
-                <Label htmlFor="tenant-phone">Tenant phone</Label>
+                <Label htmlFor="tenant-phone">Public phone</Label>
                 <Input
                   id="tenant-phone"
+                  type="tel"
                   value={form.tenantPhone}
                   onChange={(event) =>
                     setField("tenantPhone", event.target.value)
@@ -537,16 +545,22 @@ export default function AdminSettingsPage() {
                 <Label htmlFor="tenant-whatsapp">Tenant WhatsApp</Label>
                 <Input
                   id="tenant-whatsapp"
+                  type="tel"
                   value={form.tenantWhatsapp}
                   onChange={(event) =>
                     setField("tenantWhatsapp", event.target.value)
                   }
                 />
+                <p className="admin-field-note">
+                  Also used by listing buttons and the site-wide WhatsApp
+                  button.
+                </p>
               </div>
               <div>
                 <Label htmlFor="landlord-whatsapp">Landlord WhatsApp</Label>
                 <Input
                   id="landlord-whatsapp"
+                  type="tel"
                   value={form.landlordWhatsapp}
                   onChange={(event) =>
                     setField("landlordWhatsapp", event.target.value)

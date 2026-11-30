@@ -209,6 +209,141 @@ test("360 tour URLs accept hosted videos, trim whitespace and reject unsafe prot
   }
 });
 
+test("Drive tour links preserve file IDs and resource keys", () => {
+  const { parseDriveTour } = load("../src/lib/drive-tour.ts");
+  const schema = listingSchema.virtualTourUrlSchema;
+  const expected = {
+    fileId: "video_file-id",
+    resourceKey: "0-access_key",
+  };
+
+  for (const url of [
+    "https://drive.google.com/file/d/video_file-id/view?usp=sharing&resourcekey=0-access_key",
+    "https://drive.google.com/open?id=video_file-id&resourcekey=0-access_key",
+    "https://drive.usercontent.google.com/download?id=video_file-id&resourcekey=0-access_key",
+  ]) {
+    assert.equal(schema.parse(url), url);
+    assert.deepEqual(parseDriveTour(url), expected);
+  }
+  for (const url of [
+    "https://drive.google.com/drive/folders/123",
+    "https://drive.google.com/open?id=invalid%2Fid",
+    "http://drive.google.com/file/d/video_file-id/view",
+  ]) {
+    assert.equal(schema.safeParse(url).success, false);
+    assert.equal(parseDriveTour(url), null);
+  }
+  assert.equal(
+    parseDriveTour(
+      "https://drive.google.com.example.com/file/d/video_file-id/view",
+    ),
+    null,
+  );
+});
+
+test("public Drive videos stream raw byte ranges without an API key", async (t) => {
+  const { streamDriveTour } = load("../src/lib/drive-tour-media.ts", {
+    "server-only": {},
+  });
+  const apiKey = process.env.GOOGLE_DRIVE_API_KEY;
+  delete process.env.GOOGLE_DRIVE_API_KEY;
+  t.after(() => {
+    if (apiKey !== undefined) process.env.GOOGLE_DRIVE_API_KEY = apiKey;
+  });
+  let type = "video/mp4";
+  const upstream = t.mock.method(global, "fetch", async (url, { headers }) => {
+    assert.equal(url.origin, "https://drive.usercontent.google.com");
+    assert.equal(url.searchParams.get("id"), "video-file");
+    assert.equal(url.searchParams.get("resourcekey"), "0-access_key");
+    assert.equal(headers.get("range"), "bytes=0-3");
+    return new Response("abcd", {
+      status: 206,
+      headers: {
+        "Content-Type": type,
+        "Content-Range": "bytes 0-3/250000000",
+        "Content-Disposition": "attachment",
+      },
+    });
+  });
+  const source =
+    "https://drive.google.com/file/d/video-file/view?resourcekey=0-access_key";
+  const request = new Request("https://rentdeer.example/api/tour", {
+    headers: { Range: "bytes=0-3" },
+  });
+  const response = await streamDriveTour(source, request);
+  assert.equal(response.status, 206);
+  assert.equal(response.headers.get("content-range"), "bytes 0-3/250000000");
+  assert.equal(response.headers.get("content-disposition"), null);
+  assert.equal(await response.text(), "abcd");
+
+  type = "text/html";
+  assert.equal((await streamDriveTour(source, request)).status, 502);
+  assert.equal(
+    (
+      await streamDriveTour(
+        "https://drive.google.com.example.com/file/d/video-file/view",
+        request,
+      )
+    ).status,
+    404,
+  );
+  assert.equal(upstream.mock.callCount(), 2);
+});
+
+test("WhatsApp drafts use the saved number and preserve the room, property and listing link", () => {
+  const {
+    generalWhatsappHref,
+    listingWhatsappHref,
+    gmailComposeHref,
+    normalizePhone,
+  } = load("../src/lib/contact-links.ts");
+  const general = new URL(generalWhatsappHref());
+  assert.equal(general.origin, "https://wasap.my");
+  assert.match(
+    decodeURIComponent(general.pathname),
+    /^\/60193433804\/.*general question/,
+  );
+
+  assert.equal(normalizePhone("0193433804"), "60193433804");
+  assert.equal(normalizePhone("+60 19 343 3804"), "60193433804");
+  assert.equal(normalizePhone("no phone"), null);
+  assert.match(generalWhatsappHref("0123456789"), /60123456789/);
+
+  const listingUrl =
+    "https://rentdeer.example/properties/cafe-co/units/studio-3";
+  const listing = new URL(
+    listingWhatsappHref({
+      phone: "+60 12 345 6789",
+      propertyTitle: "Café & Co",
+      unitTitle: "Soho/Studio #3",
+      listingUrl,
+    }),
+  );
+  assert.equal(listing.origin, "https://wa.me");
+  assert.equal(listing.pathname, "/60123456789");
+  assert.match(
+    listing.searchParams.get("text"),
+    /Soho\/Studio #3 at Café & Co/,
+  );
+
+  assert.ok(listing.searchParams.get("text").endsWith(listingUrl));
+
+  const gmail = new URL(
+    gmailComposeHref(
+      "enquiries@example.com",
+      "Room enquiry",
+      "First line\nSecond line",
+    ),
+  );
+  assert.equal(gmail.origin, "https://mail.google.com");
+  assert.equal(gmail.searchParams.get("to"), "enquiries@example.com");
+  assert.equal(
+    new URL(gmailComposeHref()).searchParams.get("to"),
+    "hello.rentdeer@gmail.com",
+  );
+  assert.equal(gmail.searchParams.get("body"), "First line\nSecond line");
+});
+
 test("property information and 360 tours survive validation, saving and reopening", async () => {
   const { PostgrestClient } = require("@supabase/postgrest-js");
   const propertyId = "00000000-0000-4000-8000-000000000001";

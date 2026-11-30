@@ -1,14 +1,13 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
 import { motion } from "motion/react";
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import Link from "@/components/navigation-link";
-import { apiRequest } from "@/lib/api-client";
-import type { SiteSettingsInput } from "@/lib/listing-schema";
+import { gmailComposeHref } from "@/lib/contact-links";
 import { navigationItems } from "@/lib/navigation";
 import { useSiteNavigation } from "@/lib/use-site-navigation";
+import { useSiteSettings } from "@/lib/use-site-settings";
 
 type SiteHeaderProps = {
   tone?: "default" | "dark";
@@ -35,12 +34,7 @@ const propertyLocations = [
 export default function SiteHeader({ active, tone = "dark" }: SiteHeaderProps) {
   const isVisible = useSiteNavigation();
   const hasMenuLinks = navigationItems.some((item) => isVisible(item.id));
-  const settingsQuery = useQuery({
-    queryKey: ["site-settings"],
-    queryFn: () => apiRequest<{ data: SiteSettingsInput }>("/api/settings"),
-    staleTime: 5 * 60_000,
-  });
-  const settings = settingsQuery.data?.data;
+  const { settings, contactPending } = useSiteSettings();
   const [menuOpen, setMenuOpen] = useState(false);
   const [openDropdown, setOpenDropdown] = useState<
     "properties" | "services" | null
@@ -316,23 +310,35 @@ export default function SiteHeader({ active, tone = "dark" }: SiteHeaderProps) {
           </Link>
         )}
         {isVisible("contact") && (
-          <Link
+          <a
             className="nav-link nav-contact-mobile"
-            href="/contact"
+            href={
+              contactPending
+                ? undefined
+                : gmailComposeHref(settings?.companyEmail)
+            }
+            target="_blank"
+            rel="noreferrer"
             onClick={closeNavigation}
           >
             Contact Us
-          </Link>
+          </a>
         )}
       </nav>
       {isVisible("contact") && (
-        <Link
+        <a
           className="contact-button"
-          href="/contact"
+          href={
+            contactPending
+              ? undefined
+              : gmailComposeHref(settings?.companyEmail)
+          }
+          target="_blank"
+          rel="noreferrer"
           onClick={closeNavigation}
         >
           Contact Us
-        </Link>
+        </a>
       )}
       {hasMenuLinks && (
         <MotionButton

@@ -1,9 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import Link from "@/components/navigation-link";
 import SiteFooter from "@/components/site-footer";
 import SiteHeader from "@/components/site-header";
+import { gmailComposeHref } from "@/lib/contact-links";
+import { useSiteSettings } from "@/lib/use-site-settings";
 
 function ArrowIcon() {
   return (
@@ -142,6 +143,7 @@ const faqs = [
 
 export default function FAQPage() {
   const [openFaq, setOpenFaq] = useState(0);
+  const { settings, contactPending } = useSiteSettings();
   return (
     <main className="faq-page">
       <section className="faq-page-hero">
@@ -200,9 +202,18 @@ export default function FAQPage() {
               agent enquiry.
             </p>
           </div>
-          <Link className="rd-yellow-button" href="/contact">
+          <a
+            className="rd-yellow-button"
+            href={
+              contactPending
+                ? undefined
+                : gmailComposeHref(settings?.companyEmail)
+            }
+            target="_blank"
+            rel="noreferrer"
+          >
             Contact Us <ArrowIcon />
-          </Link>
+          </a>
         </div>
       </section>
       <SiteFooter />

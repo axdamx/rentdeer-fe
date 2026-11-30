@@ -350,12 +350,9 @@ export async function listProperties(options: PropertyListOptions = {}) {
     (keyword ? ", search_rentals:rental_options(id)" : "");
   let query = supabase.from("properties").select(select, { count: "exact" });
 
-  if (!options.admin)
-    query = query
-      .order("is_featured", { ascending: false })
-      .eq("rental_options.status", "published");
+  if (!options.admin) query = query.eq("rental_options.status", "published");
   query = query
-    .order("updated_at", { ascending: false })
+    .order("display_order", { ascending: true })
     .order("id", { ascending: true });
 
   if (!options.admin) query = query.eq("status", "published");

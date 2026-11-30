@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { sendEnquiryEmail } from "@/lib/enquiry-email";
 import { enquiryInputSchema } from "@/lib/listing-schema";
 import { createClient } from "@/lib/supabase/server";
 
@@ -55,7 +56,8 @@ export async function POST(request: Request) {
     });
     if (error) throw error;
 
-    return NextResponse.json({ success: true }, { status: 201 });
+    const emailSent = await sendEnquiryEmail(input);
+    return NextResponse.json({ success: true, emailSent }, { status: 201 });
   } catch (error) {
     console.error("Unable to create enquiry", error);
     return NextResponse.json(

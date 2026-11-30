@@ -1,14 +1,23 @@
 "use client";
 
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation } from "@tanstack/react-query";
 import { Sparkles } from "lucide-react";
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import Link from "@/components/navigation-link";
 import SiteFooter from "@/components/site-footer";
 import SiteHeader from "@/components/site-header";
 import { apiRequest } from "@/lib/api-client";
-import type { EnquiryInput, SiteSettingsInput } from "@/lib/listing-schema";
+import {
+  enquiryEmailContent,
+  gmailComposeHref,
+  normalizePhone,
+  rentDeerContactNumber,
+  rentDeerEmail,
+  whatsappHref,
+} from "@/lib/contact-links";
+import type { EnquiryInput } from "@/lib/listing-schema";
 import { type EnquiryContext, enquiryMessage } from "@/lib/rental-options";
+import { useSiteSettings } from "@/lib/use-site-settings";
 
 function ArrowIcon() {
   return (
@@ -100,21 +109,22 @@ export default function ContactContent({
   };
   const enquiryMutation = useMutation({
     mutationFn: (input: EnquiryInput) =>
-      apiRequest<{ success: true }>("/api/enquiries", {
+      apiRequest<{ success: true; emailSent: boolean }>("/api/enquiries", {
         method: "POST",
         body: JSON.stringify(input),
       }),
   });
-  const settingsQuery = useQuery({
-    queryKey: ["site-settings"],
-    queryFn: () => apiRequest<{ data: SiteSettingsInput }>("/api/settings"),
-    staleTime: 5 * 60_000,
-  });
-  const settings = settingsQuery.data?.data;
-  const email = settings?.companyEmail || "hello.rentdeer@gmail.com";
-  const tenantPhone = settings?.tenantPhone || "+6019 252 3804";
-  const tenantWhatsapp = settings?.tenantWhatsapp || "+6019 343 3804";
-  const landlordWhatsapp = settings?.landlordWhatsapp || "+6011 3928 2804";
+  const { settings, contactPending } = useSiteSettings();
+  const email = settings?.companyEmail || rentDeerEmail;
+  const tenantPhone = settings?.tenantPhone || rentDeerContactNumber;
+  const dialNumber =
+    normalizePhone(tenantPhone) ?? normalizePhone(rentDeerContactNumber);
+  const tenantWhatsapp = settings?.tenantWhatsapp || rentDeerContactNumber;
+  const landlordWhatsapp = settings?.landlordWhatsapp || rentDeerContactNumber;
+  const gmailDraft =
+    enquiryMutation.isSuccess && !enquiryMutation.data.emailSent
+      ? enquiryEmailContent(enquiryMutation.variables)
+      : null;
   return (
     <main className="contact-page">
       <section className="contact-hero">
@@ -139,19 +149,47 @@ export default function ContactContent({
             get back to you.
           </p>
           <div className="contact-detail-list">
-            <a href={`mailto:${email}`}>
-              <strong>Email us</strong>
-              <span>{email}</span>
+            <a
+              href={contactPending ? undefined : gmailComposeHref(email)}
+              target="_blank"
+              rel="noreferrer"
+            >
+              <strong>Email us in Gmail</strong>
+              {!contactPending && <span>{email}</span>}
             </a>
-            <a href={`tel:${tenantPhone.replace(/\s/g, "")}`}>
-              <strong>Tenant enquiries</strong>
-              <span>
-                {tenantPhone} · WhatsApp {tenantWhatsapp}
-              </span>
+            <a href={contactPending ? undefined : `tel:+${dialNumber}`}>
+              <strong>Call RentDeer</strong>
+              {!contactPending && <span>{tenantPhone}</span>}
             </a>
-            <a href={`tel:${landlordWhatsapp.replace(/\s/g, "")}`}>
-              <strong>Landlord enquiries</strong>
-              <span>WhatsApp {landlordWhatsapp}</span>
+            <a
+              href={
+                contactPending
+                  ? undefined
+                  : whatsappHref(
+                      tenantWhatsapp,
+                      "Hi RentDeer, I have a tenant enquiry.",
+                    )
+              }
+              target="_blank"
+              rel="noreferrer"
+            >
+              <strong>Tenant enquiries on WhatsApp</strong>
+              {!contactPending && <span>{tenantWhatsapp}</span>}
+            </a>
+            <a
+              href={
+                contactPending
+                  ? undefined
+                  : whatsappHref(
+                      landlordWhatsapp,
+                      "Hi RentDeer, I have a landlord enquiry.",
+                    )
+              }
+              target="_blank"
+              rel="noreferrer"
+            >
+              <strong>Landlord enquiries on WhatsApp</strong>
+              {!contactPending && <span>{landlordWhatsapp}</span>}
             </a>
             <div>
               <strong>Visit us</strong>
@@ -298,7 +336,29 @@ export default function ContactContent({
           </button>
           {enquiryMutation.isSuccess && (
             <p className="form-success" aria-live="polite">
-              Thanks — your enquiry has been sent to the RentDeer team.
+              {gmailDraft ? (
+                <>
+                  Your enquiry was saved. You can also{" "}
+                  <a
+                    href={
+                      contactPending
+                        ? undefined
+                        : gmailComposeHref(
+                            email,
+                            gmailDraft.subject,
+                            gmailDraft.body,
+                          )
+                    }
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    send a copy in Gmail
+                  </a>
+                  .
+                </>
+              ) : (
+                "Thanks! Your enquiry has been sent to the RentDeer team."
+              )}
             </p>
           )}
           {enquiryMutation.isError && (

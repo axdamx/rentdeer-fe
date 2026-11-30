@@ -17,7 +17,11 @@ export async function PATCH(request: Request) {
   const parsed = siteSettingsInputSchema.safeParse(await request.json());
   if (!parsed.success) {
     return NextResponse.json(
-      { error: "Please correct the settings fields." },
+      {
+        error:
+          parsed.error.issues[0]?.message ??
+          "Please correct the settings fields.",
+      },
       { status: 400 },
     );
   }

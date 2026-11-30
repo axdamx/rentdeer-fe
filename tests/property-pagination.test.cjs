@@ -392,6 +392,12 @@ test("database requests filter published options and count results before reques
   );
   assert.equal(
     requestUrl.searchParams.get("order"),
-    "is_featured.desc,updated_at.desc,id.asc",
+    "display_order.asc,id.asc",
   );
+  await repository.listProperties({ admin: true, page: 2, pageSize: 25 });
+  assert.equal(
+    requestUrl.searchParams.get("order"),
+    "display_order.asc,id.asc",
+  );
+  assert.equal(requestUrl.searchParams.get("offset"), "25");
 });

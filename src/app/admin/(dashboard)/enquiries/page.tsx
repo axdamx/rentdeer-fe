@@ -5,6 +5,14 @@ import { Download, Search, SlidersHorizontal } from "lucide-react";
 import { useDeferredValue, useState } from "react";
 import AdminPageHeader from "@/components/admin/admin-page-header";
 import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
 import { withAdminFeedback } from "@/lib/admin-feedback";
 import { apiRequest } from "@/lib/api-client";
 import { queryKeys } from "@/lib/query-keys";
@@ -25,6 +33,62 @@ type AdminEnquiry = {
 };
 
 const statuses = ["all", "new", "in_progress", "replied", "closed"] as const;
+
+function EnquiryDetails({ enquiry }: { enquiry: AdminEnquiry }) {
+  return (
+    <Dialog>
+      <DialogTrigger
+        render={
+          <Button
+            aria-label={`View message for ${enquiry.reference}`}
+            variant="outline"
+            size="sm"
+          />
+        }
+      >
+        View message
+      </DialogTrigger>
+      <DialogContent className="admin-enquiry-dialog sm:max-w-lg">
+        <DialogHeader>
+          <DialogTitle>{enquiry.topic}</DialogTitle>
+          <DialogDescription>{enquiry.reference}</DialogDescription>
+        </DialogHeader>
+        <dl className="admin-enquiry-details">
+          <dt>From</dt>
+          <dd>
+            {enquiry.first_name} {enquiry.last_name}
+          </dd>
+          <dt>Email</dt>
+          <dd>
+            <a href={`mailto:${enquiry.email}`}>{enquiry.email}</a>
+          </dd>
+          {enquiry.phone && (
+            <>
+              <dt>Phone / WhatsApp</dt>
+              <dd>{enquiry.phone}</dd>
+            </>
+          )}
+          {enquiry.properties && (
+            <>
+              <dt>Property</dt>
+              <dd>{enquiry.properties.title}</dd>
+            </>
+          )}
+          {enquiry.rental_options && (
+            <>
+              <dt>Rental option</dt>
+              <dd>{enquiry.rental_options.title}</dd>
+            </>
+          )}
+        </dl>
+        <div>
+          <h3 className="font-semibold">Message</h3>
+          <p className="admin-enquiry-message">{enquiry.message}</p>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
 
 export default function AdminEnquiriesPage() {
   const queryClient = useQueryClient();
@@ -174,7 +238,10 @@ export default function AdminEnquiriesPage() {
                     </strong>
                     <span>{enquiry.email}</span>
                   </td>
-                  <td title={enquiry.message}>{enquiry.topic}</td>
+                  <td>
+                    <strong>{enquiry.topic}</strong>
+                    <EnquiryDetails enquiry={enquiry} />
+                  </td>
                   <td>
                     {enquiry.properties?.title ?? "—"}
                     {enquiry.rental_options && (

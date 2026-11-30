@@ -5,6 +5,7 @@ import { ArrowRight } from "lucide-react";
 import Image from "next/image";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useRef } from "react";
+import ListingWhatsappLink from "@/components/listing-whatsapp-link";
 import Link from "@/components/navigation-link";
 import ResultsPagination from "@/components/results-pagination";
 import {
@@ -18,7 +19,6 @@ import { apiRequest } from "@/lib/api-client";
 import { roomTypes } from "@/lib/properties";
 import {
   availabilityLabels,
-  enquiryHref,
   RENTAL_OPTIONS_PAGE_SIZE,
   type RentalOptionFilters,
   type RentalOptionsResponse,
@@ -242,12 +242,13 @@ export default function RentalOptionsBrowser({
                         >
                           View details <ArrowRight aria-hidden="true" />
                         </Link>
-                        <Link
+                        <ListingWhatsappLink
                           className="button button-secondary"
-                          href={enquiryHref(propertySlug, unit.slug)}
-                        >
-                          Enquire <ArrowRight aria-hidden="true" />
-                        </Link>
+                          listingPath={`/properties/${propertySlug}/units/${unit.slug}`}
+                          propertyTitle={propertyTitle}
+                          unitTitle={unit.title}
+                          compact
+                        />
                       </div>
                     </div>
                   </div>

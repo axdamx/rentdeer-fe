@@ -3247,6 +3247,33 @@ blockquote {
   flex-wrap: wrap;
   gap: 12px;
 }
+.floating-whatsapp {
+  align-items: center;
+  background: #146437;
+  border: 1px solid rgba(255, 255, 255, 0.55);
+  border-radius: 999px;
+  bottom: max(16px, env(safe-area-inset-bottom));
+  box-shadow: 0 4px 16px rgba(9, 44, 23, 0.25);
+  color: #fff;
+  display: inline-flex;
+  font-size: 13px;
+  font-weight: 750;
+  gap: 7px;
+  min-height: 44px;
+  padding: 0 14px;
+  position: fixed;
+  right: max(16px, env(safe-area-inset-right));
+  text-decoration: none;
+  z-index: 20;
+}
+.floating-whatsapp:hover,
+.floating-whatsapp:focus-visible {
+  background: #0d4f2a;
+}
+.floating-whatsapp svg {
+  height: 17px;
+  width: 17px;
+}
 .listing-tour-trigger {
   align-items: center;
   background: #fff;
@@ -3374,8 +3401,14 @@ blockquote {
 }
 .sphere-video-viewer {
   height: 100%;
-  min-height: 420px;
   width: 100%;
+}
+.sphere-video-viewer .psv-canvas-container {
+  cursor: grab;
+  touch-action: none;
+}
+.sphere-video-viewer .psv-canvas-container:active {
+  cursor: grabbing;
 }
 .tour-viewer-loading {
   align-items: center;
@@ -3386,7 +3419,6 @@ blockquote {
   gap: 14px;
   height: 100%;
   justify-content: center;
-  min-height: 420px;
 }
 .tour-viewer-loading span {
   animation: tour-loader-spin 900ms linear infinite;
@@ -3395,27 +3427,6 @@ blockquote {
   border-top-color: #f5cf3f;
   height: 34px;
   width: 34px;
-}
-.tour-viewer-instruction {
-  align-items: center;
-  background: rgba(5, 27, 11, 0.78);
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  border-radius: 999px;
-  color: #fff;
-  display: flex;
-  font-size: 10px;
-  gap: 7px;
-  left: 16px;
-  padding: 8px 11px;
-  pointer-events: none;
-  position: absolute;
-  top: 16px;
-  z-index: 2;
-}
-.tour-viewer-instruction svg {
-  color: #f5cf3f;
-  height: 15px;
-  width: 15px;
 }
 .tour-dialog-content .psv-navbar {
   background: rgba(4, 29, 10, 0.88);
@@ -3440,13 +3451,13 @@ blockquote {
   margin: 0;
   max-width: 560px;
 }
-.tour-dialog-footer .rd-yellow-button {
-  flex: 0 0 auto;
-  min-height: 42px;
-}
 .tour-dialog-footer .rd-yellow-button svg {
   height: 14px;
   width: 14px;
+}
+.tour-dialog-footer .rd-yellow-button {
+  flex: 0 0 auto;
+  min-height: 42px;
 }
 @keyframes tour-loader-spin {
   to {
@@ -4338,6 +4349,10 @@ blockquote {
   color: #26724a;
   font-size: 12px;
   margin: 0;
+}
+.form-success a {
+  font-weight: 700;
+  text-decoration: underline;
 }
 .contact-bottom {
   margin-top: 0;
@@ -7516,23 +7531,12 @@ blockquote {
     min-height: 68px;
     padding: 12px 13px 12px 16px;
   }
-  .tour-dialog-header [data-slot="dialog-description"] {
-    display: none;
-  }
   .tour-demo-badge {
     display: none;
   }
   .tour-dialog-close {
     height: 36px;
     width: 36px;
-  }
-  .sphere-video-viewer,
-  .tour-viewer-loading {
-    min-height: 300px;
-  }
-  .tour-viewer-instruction {
-    left: 10px;
-    top: 10px;
   }
   .tour-dialog-footer {
     align-items: stretch;

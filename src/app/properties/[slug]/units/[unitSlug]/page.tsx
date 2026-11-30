@@ -1,11 +1,12 @@
 import { notFound } from "next/navigation";
 import Listing360Tour from "@/components/listing-360-tour";
+import ListingWhatsappLink from "@/components/listing-whatsapp-link";
 import Link from "@/components/navigation-link";
 import PropertyGallery from "@/components/property-gallery";
 import SiteFooter from "@/components/site-footer";
 import SiteHeader from "@/components/site-header";
+import { parseDriveTour } from "@/lib/drive-tour";
 import { getPropertyBySlug } from "@/lib/property-repository";
-import { enquiryHref } from "@/lib/rental-options";
 
 function ArrowIcon() {
   return (
@@ -35,6 +36,19 @@ export default async function RentalUnitPage({
   if (!property || !unit) {
     notFound();
   }
+  const whatsappAction = (
+    <ListingWhatsappLink
+      className="rd-yellow-button"
+      listingPath={`/properties/${property.slug}/units/${unit.slug}`}
+      propertyTitle={property.title}
+      unitTitle={unit.title}
+    />
+  );
+  const tourSource = unit.virtualTour?.source;
+  const videoSource =
+    tourSource && parseDriveTour(tourSource)
+      ? `/api/properties/${encodeURIComponent(property.slug)}/units/${encodeURIComponent(unit.slug)}/tour`
+      : tourSource;
 
   return (
     <main className="property-detail-page unit-detail-page">
@@ -78,17 +92,12 @@ export default async function RentalUnitPage({
               </small>
             </div>
             <div className="unit-detail-actions">
-              <Link
-                className="rd-yellow-button"
-                href={enquiryHref(property.slug, unit.slug)}
-              >
-                Enquire About This Unit <ArrowIcon />
-              </Link>
-              {unit.virtualTour && (
+              {whatsappAction}
+              {videoSource && (
                 <Listing360Tour
-                  contactHref={enquiryHref(property.slug, unit.slug)}
-                  source={unit.virtualTour.source}
-                  isDemo={unit.virtualTour.isDemo}
+                  contactAction={whatsappAction}
+                  source={videoSource}
+                  isDemo={unit.virtualTour?.isDemo}
                   title={unit.title}
                 />
               )}
@@ -192,16 +201,11 @@ export default async function RentalUnitPage({
             <span className="rd-script-label">Ready to ask?</span>
             <h2>Make this unit your next step.</h2>
             <p>
-              Send an enquiry with your preferred move-in date and the RentDeer
-              team will guide you from there.
+              Share your preferred move-in date on WhatsApp and the RentDeer
+              team will help you arrange a viewing.
             </p>
           </div>
-          <Link
-            className="rd-yellow-button"
-            href={enquiryHref(property.slug, unit.slug)}
-          >
-            Start Enquiry <ArrowIcon />
-          </Link>
+          {whatsappAction}
         </div>
       </section>
       <SiteFooter />

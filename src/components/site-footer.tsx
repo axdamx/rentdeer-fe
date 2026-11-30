@@ -1,11 +1,10 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
 import Image from "next/image";
 import Link from "@/components/navigation-link";
-import { apiRequest } from "@/lib/api-client";
-import type { SiteSettingsInput } from "@/lib/listing-schema";
+import { gmailComposeHref, rentDeerEmail } from "@/lib/contact-links";
 import { useSiteNavigation } from "@/lib/use-site-navigation";
+import { useSiteSettings } from "@/lib/use-site-settings";
 
 type SiteFooterProps = {
   tone?: "default" | "dark";
@@ -40,12 +39,8 @@ export default function SiteFooter({ tone = "dark" }: SiteFooterProps) {
       mark: "@",
     },
   ];
-  const settingsQuery = useQuery({
-    queryKey: ["site-settings"],
-    queryFn: () => apiRequest<{ data: SiteSettingsInput }>("/api/settings"),
-    staleTime: 5 * 60_000,
-  });
-  const settings = settingsQuery.data?.data;
+  const { settings, contactPending } = useSiteSettings();
+  const email = settings?.companyEmail || rentDeerEmail;
   const socialMarks = Object.fromEntries(
     fallbackSocialLinks.map((link) => [link.label, link.mark]),
   );
@@ -58,7 +53,6 @@ export default function SiteFooter({ tone = "dark" }: SiteFooterProps) {
           mark: socialMarks[link.platform] ?? "↗",
         }))
     : fallbackSocialLinks;
-  const companyEmail = settings?.companyEmail || "hello.rentdeer@gmail.com";
   const companyAddress =
     settings?.companyAddress ||
     "S-036 & S-042, Seasons Square, Jalan PJU 10/3C, Damansara Damai, 47830 Petaling Jaya, Selangor, Malaysia";
@@ -91,14 +85,20 @@ export default function SiteFooter({ tone = "dark" }: SiteFooterProps) {
           <p>{companyAddress}</p>
           <div className="footer-contact-list">
             {isVisible("contact") && (
-              <Link href="/contact">
+              <Link href="/contact#enquiry-form">
                 <span aria-hidden="true">⌕</span>
-                <span className="footer-contact-text">Contact Us</span>
+                <span className="footer-contact-text">Enquiry form</span>
               </Link>
             )}
-            <a href={`mailto:${companyEmail}`}>
+            <a
+              href={contactPending ? undefined : gmailComposeHref(email)}
+              target="_blank"
+              rel="noreferrer"
+            >
               <span aria-hidden="true">✉</span>
-              <span className="footer-contact-text">{companyEmail}</span>
+              <span className="footer-contact-text">
+                {contactPending ? "Email RentDeer" : email}
+              </span>
             </a>
           </div>
         </div>

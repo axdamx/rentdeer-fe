@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import ListingWhatsappLink from "@/components/listing-whatsapp-link";
 import Link from "@/components/navigation-link";
 import PropertyGallery from "@/components/property-gallery";
 import PropertyLocationSection from "@/components/property-location-section";
@@ -8,7 +9,6 @@ import SiteFooter from "@/components/site-footer";
 import SiteHeader from "@/components/site-header";
 import { transitStationById } from "@/lib/listing-reference-data";
 import { getPropertyOverviewBySlug } from "@/lib/property-repository";
-import { enquiryHref } from "@/lib/rental-options";
 
 function ArrowIcon() {
   return (
@@ -264,8 +264,8 @@ export default async function PropertyDetailPage({
           <span className="rd-script-label">How it works</span>
           <h2>From enquiry to move-in.</h2>
           <p>
-            Send an enquiry, arrange a viewing, and review the rental terms with
-            our team before you move in.
+            Message us on WhatsApp, arrange a viewing, and review the rental
+            terms with our team before you move in.
           </p>
         </div>
         <ol className="detail-booking-steps">
@@ -289,9 +289,11 @@ export default async function PropertyDetailPage({
               compare the available rental options.
             </p>
           </div>
-          <Link className="rd-yellow-button" href={enquiryHref(property.slug)}>
-            Submit Enquiry <ArrowIcon />
-          </Link>
+          <ListingWhatsappLink
+            className="rd-yellow-button"
+            listingPath={`/properties/${property.slug}`}
+            propertyTitle={property.title}
+          />
         </div>
       </section>
       <SiteFooter />

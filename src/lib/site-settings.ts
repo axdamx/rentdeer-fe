@@ -1,5 +1,6 @@
 import "server-only";
 
+import { rentDeerContactNumber, rentDeerEmail } from "@/lib/contact-links";
 import { getSupabaseEnv, hasSupabaseEnv } from "@/lib/env";
 import type { SiteSettingsInput } from "@/lib/listing-schema";
 import { createClient } from "@/lib/supabase/server";
@@ -32,10 +33,10 @@ export const fallbackSiteSettings: SiteSettingsInput = {
   tagline: "Rent Smarter. Live Better.",
   primaryColour: "#185519",
   accentColour: "#F5CF3F",
-  companyEmail: "hello.rentdeer@gmail.com",
-  tenantPhone: "+6019 252 3804",
-  tenantWhatsapp: "+6019 343 3804",
-  landlordWhatsapp: "+6011 3928 2804",
+  companyEmail: rentDeerEmail,
+  tenantPhone: rentDeerContactNumber,
+  tenantWhatsapp: rentDeerContactNumber,
+  landlordWhatsapp: rentDeerContactNumber,
   companyAddress:
     "S-036 & S-042, Seasons Square, Jalan PJU 10/3C, Damansara Damai, 47380 Petaling Jaya, Selangor, Malaysia",
   logo: null,

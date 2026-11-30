@@ -1,10 +1,9 @@
 "use client";
 
-import { Expand, Move3d, Play, X } from "lucide-react";
+import { Expand, Move3d, X } from "lucide-react";
 import { motion } from "motion/react";
 import dynamic from "next/dynamic";
-import { useState } from "react";
-import Link from "@/components/navigation-link";
+import { type ReactNode, useCallback, useState } from "react";
 import {
   Dialog,
   DialogContent,
@@ -14,7 +13,7 @@ import {
 } from "@/components/ui/dialog";
 
 type Listing360TourProps = {
-  contactHref?: string;
+  contactAction?: ReactNode;
   isDemo?: boolean;
   source: string;
   title: string;
@@ -31,19 +30,24 @@ const SphereVideoViewer = dynamic(() => import("./sphere-video-viewer"), {
 });
 
 export default function Listing360Tour({
-  contactHref,
+  contactAction,
   isDemo = false,
   source,
   title,
 }: Listing360TourProps) {
   const [open, setOpen] = useState(false);
+  const [playbackFailed, setPlaybackFailed] = useState(false);
+  const handlePlaybackError = useCallback(() => setPlaybackFailed(true), []);
 
   return (
     <>
       <motion.button
         type="button"
         className="listing-tour-trigger"
-        onClick={() => setOpen(true)}
+        onClick={() => {
+          setPlaybackFailed(false);
+          setOpen(true);
+        }}
         whileHover={{ y: -2 }}
         whileTap={{ scale: 0.98 }}
       >
@@ -51,7 +55,7 @@ export default function Listing360Tour({
           <Move3d aria-hidden="true" />
         </span>
         <span>
-          <small>Interactive viewing</small>
+          <small>Room tour</small>
           Explore in 360°
         </span>
         <Expand aria-hidden="true" />
@@ -63,11 +67,11 @@ export default function Listing360Tour({
             <DialogHeader>
               <DialogTitle>{title}</DialogTitle>
               <DialogDescription>
-                Drag to look around, scroll to zoom, and press play when ready.
+                Drag or swipe to look around. Scroll or pinch to zoom.
               </DialogDescription>
             </DialogHeader>
             <span className="tour-demo-badge">
-              {isDemo ? "Mock 360° tour" : "360° tour"}
+              {isDemo ? "Demo tour" : "360° tour"}
             </span>
             <button
               type="button"
@@ -80,24 +84,26 @@ export default function Listing360Tour({
           </div>
 
           <div className="tour-viewer-frame">
-            {open && <SphereVideoViewer source={source} title={title} />}
-            <div className="tour-viewer-instruction">
-              <Move3d aria-hidden="true" />
-              <span>Click and drag to explore the room</span>
-            </div>
+            {open && !playbackFailed && (
+              <SphereVideoViewer
+                source={source}
+                onError={handlePlaybackError}
+              />
+            )}
+            {playbackFailed && (
+              <output className="tour-viewer-loading">
+                The 360° video could not load. Please try again later.
+              </output>
+            )}
           </div>
 
           <div className="tour-dialog-footer">
             <p>
               {isDemo
                 ? "This is a demonstration video. Contact us to arrange a viewing of the actual room."
-                : "Explore the space in 360° and contact us to arrange a viewing."}
+                : "Contact RentDeer to arrange a viewing."}
             </p>
-            {contactHref && (
-              <Link className="rd-yellow-button" href={contactHref}>
-                <Play aria-hidden="true" /> Enquire About This Unit
-              </Link>
-            )}
+            {contactAction}
           </div>
         </DialogContent>
       </Dialog>
