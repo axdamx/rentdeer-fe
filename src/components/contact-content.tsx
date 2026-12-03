@@ -16,6 +16,7 @@ import {
   whatsappHref,
 } from "@/lib/contact-links";
 import type { EnquiryInput } from "@/lib/listing-schema";
+import { roomTypeLabel } from "@/lib/properties";
 import { type EnquiryContext, enquiryMessage } from "@/lib/rental-options";
 import { useSiteSettings } from "@/lib/use-site-settings";
 
@@ -45,7 +46,9 @@ export default function ContactContent({
   );
   const [isWriting, setIsWriting] = useState(Boolean(enquiry));
   const [visibleCharacters, setVisibleCharacters] = useState(0);
+  const [formReady, setFormReady] = useState(false);
   const messageRef = useRef<HTMLTextAreaElement>(null);
+  useEffect(() => setFormReady(true), []);
   useEffect(() => {
     if (!isWriting || !messageRef.current) return;
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
@@ -203,6 +206,7 @@ export default function ContactContent({
         <form
           className="contact-form"
           id="enquiry-form"
+          method="post"
           onSubmit={handleSubmit}
         >
           {enquiry && (
@@ -215,7 +219,9 @@ export default function ContactContent({
               <p>{enquiry.location}</p>
               {enquiry.unitTitle && (
                 <div className="enquiry-selection-meta">
-                  <span>{enquiry.roomType}</span>
+                  {enquiry.roomType && (
+                    <span>{roomTypeLabel(enquiry.roomType)}</span>
+                  )}
                   <strong>{enquiry.price} / month</strong>
                   <span>{enquiry.availability}</span>
                 </div>
@@ -329,7 +335,7 @@ export default function ContactContent({
           <button
             type="submit"
             className="rd-yellow-button"
-            disabled={enquiryMutation.isPending}
+            disabled={!formReady || enquiryMutation.isPending}
           >
             {enquiryMutation.isPending ? "Sending..." : "Send Enquiry"}{" "}
             <ArrowIcon />
@@ -338,7 +344,8 @@ export default function ContactContent({
             <p className="form-success" aria-live="polite">
               {gmailDraft ? (
                 <>
-                  Your enquiry was saved. You can also{" "}
+                  Your enquiry was saved. Automatic email delivery is
+                  unavailable. You can{" "}
                   <a
                     href={
                       contactPending

@@ -18,7 +18,12 @@ import {
   PaginationPrevious,
 } from "@/components/ui/pagination";
 import { apiRequest } from "@/lib/api-client";
-import { cities, type Property, roomTypes } from "@/lib/properties";
+import {
+  cities,
+  type Property,
+  roomTypeLabel,
+  roomTypes,
+} from "@/lib/properties";
 import {
   defaultPropertySearch,
   interpretPropertySearch,
@@ -181,7 +186,7 @@ function PropertiesBrowser() {
       ? [{ label: applied.city, patch: { city: "All locations" } }]
       : []),
     ...(applied.type !== "All"
-      ? [{ label: applied.type, patch: { type: "All" } }]
+      ? [{ label: roomTypeLabel(applied.type), patch: { type: "All" } }]
       : []),
     ...(applied.minPrice || applied.maxPrice
       ? [
@@ -288,7 +293,9 @@ function PropertiesBrowser() {
                 >
                   <option>All</option>
                   {roomTypes.map((roomType) => (
-                    <option key={roomType}>{roomType}</option>
+                    <option key={roomType} value={roomType}>
+                      {roomTypeLabel(roomType)}
+                    </option>
                   ))}
                 </select>
               </label>

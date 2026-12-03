@@ -8,6 +8,10 @@ export type RoomType =
   | "Soho/Studio"
   | "Whole Unit";
 
+export function roomTypeLabel(type: string) {
+  return type === "Master Bedroom" ? "Master Suite Bedroom" : type;
+}
+
 export type RentalUnit = {
   id?: string;
   slug: string;
@@ -16,6 +20,7 @@ export type RentalUnit = {
   variant?: string;
   roomType: RoomType;
   image: string;
+  gallery?: string[];
   monthlyRent: number;
   maximumRent?: number;
   priceNote?: string;

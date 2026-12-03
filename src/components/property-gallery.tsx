@@ -12,6 +12,7 @@ type PropertyGalleryProps = {
   images: string[];
   label?: string;
   priority?: boolean;
+  repeatImages?: boolean;
 };
 
 function cloneImages(images: string[]) {
@@ -33,8 +34,13 @@ export default function PropertyGallery({
   images,
   label,
   priority = false,
+  repeatImages = true,
 }: PropertyGalleryProps) {
-  const galleryImages = useMemo(() => cloneImages(images), [images]);
+  const galleryImages = useMemo(
+    () =>
+      repeatImages ? cloneImages(images) : [...new Set(images.filter(Boolean))],
+    [images, repeatImages],
+  );
   const slides = useMemo(
     () =>
       galleryImages.map((src, index) => ({
@@ -78,25 +84,27 @@ export default function PropertyGallery({
         />
       </button>
       {label && <span className="property-gallery-label">{label}</span>}
-      <div className="property-gallery-controls">
-        <button
-          type="button"
-          onClick={showPrevious}
-          aria-label="Previous property image"
-        >
-          <span aria-hidden="true">←</span>
-        </button>
-        <span aria-live="polite">
-          {activeIndex + 1} / {slides.length}
-        </span>
-        <button
-          type="button"
-          onClick={showNext}
-          aria-label="Next property image"
-        >
-          <span aria-hidden="true">→</span>
-        </button>
-      </div>
+      {slides.length > 1 && (
+        <div className="property-gallery-controls">
+          <button
+            type="button"
+            onClick={showPrevious}
+            aria-label="Previous property image"
+          >
+            <span aria-hidden="true">←</span>
+          </button>
+          <span aria-live="polite">
+            {activeIndex + 1} / {slides.length}
+          </span>
+          <button
+            type="button"
+            onClick={showNext}
+            aria-label="Next property image"
+          >
+            <span aria-hidden="true">→</span>
+          </button>
+        </div>
+      )}
       <Lightbox
         open={lightboxOpen}
         close={() => setLightboxOpen(false)}

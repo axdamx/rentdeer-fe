@@ -12,5 +12,5 @@ export default async function AdminDashboardLayout({
   const admin = await getAdminUser();
   if (hasSupabaseEnv() && !admin) redirect("/admin");
 
-  return <AdminShell user={admin}>{children}</AdminShell>;
+  return <AdminShell role={admin?.role}>{children}</AdminShell>;
 }

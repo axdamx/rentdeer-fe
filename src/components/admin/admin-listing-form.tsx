@@ -15,6 +15,7 @@ import {
 import { useEffect, useState } from "react";
 import AdminAddressLookup from "@/components/admin/admin-address-lookup";
 import AdminListingInformation from "@/components/admin/admin-listing-information";
+import AdminRoomImages from "@/components/admin/admin-room-images";
 import AdminTransitConnections from "@/components/admin/admin-transit-connections";
 import Listing360Tour from "@/components/listing-360-tour";
 import Link from "@/components/navigation-link";
@@ -169,6 +170,21 @@ export default function AdminListingForm({
       if (mode === "create") {
         router.replace(`/admin/listings/${data.slug}`);
         router.refresh();
+      } else {
+        const savedRoomIds = new Map(
+          data.units.map((unit) => [unit.slug, unit.id]),
+        );
+        setForm((current) => ({
+          ...current,
+          rentalOptions: current.rentalOptions.map((option) =>
+            option.id
+              ? option
+              : {
+                  ...option,
+                  id: savedRoomIds.get(option.slug),
+                },
+          ),
+        }));
       }
     },
   });
@@ -773,7 +789,9 @@ export default function AdminListingForm({
                         )
                       }
                     >
-                      <option value="master_bedroom">Master Bedroom</option>
+                      <option value="master_bedroom">
+                        Master Suite Bedroom
+                      </option>
                       <option value="medium_bedroom">Medium Bedroom</option>
                       <option value="single_bedroom">Single Bedroom</option>
                       <option value="small_room">Small Room</option>
@@ -966,6 +984,16 @@ export default function AdminListingForm({
                       }
                     />
                   </div>
+                  {option.id ? (
+                    <AdminRoomImages roomId={option.id} />
+                  ) : (
+                    <div className="admin-form-full admin-room-images">
+                      <strong>Room images</strong>
+                      <p>
+                        Save the listing to upload up to 3 photos for this room.
+                      </p>
+                    </div>
+                  )}
                   <div className="admin-form-full admin-tour-field">
                     <Label htmlFor={`tour-url-${index}`}>360° tour link</Label>
                     <Input

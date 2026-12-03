@@ -20,8 +20,10 @@ export function whatsappHref(phone: string, message: string) {
 }
 
 export function generalWhatsappHref(phone = rentDeerContactNumber) {
-  const number = normalizePhone(phone) ?? normalizePhone(rentDeerContactNumber);
-  return `https://wasap.my/${number}/Hi%20RentDeer%20I%20have%20a%20general%20question`;
+  return whatsappHref(
+    phone,
+    "Hi RentDeer! I visited your website and would like to make an enquiry",
+  );
 }
 
 export function listingWhatsappHref({

@@ -16,7 +16,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { apiRequest } from "@/lib/api-client";
-import { roomTypes } from "@/lib/properties";
+import { roomTypeLabel, roomTypes } from "@/lib/properties";
 import {
   availabilityLabels,
   RENTAL_OPTIONS_PAGE_SIZE,
@@ -117,7 +117,10 @@ export default function RentalOptionsBrowser({
               }}
               items={[
                 { value: "All", label: "All room types" },
-                ...roomTypes.map((type) => ({ value: type, label: type })),
+                ...roomTypes.map((type) => ({
+                  value: type,
+                  label: roomTypeLabel(type),
+                })),
               ]}
             >
               <SelectTrigger aria-labelledby="rental-type-label">
@@ -127,7 +130,7 @@ export default function RentalOptionsBrowser({
                 <SelectItem value="All">All room types</SelectItem>
                 {roomTypes.map((type) => (
                   <SelectItem key={type} value={type}>
-                    {type}
+                    {roomTypeLabel(type)}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -216,7 +219,9 @@ export default function RentalOptionsBrowser({
                   </span>
                 </div>
                 <div className="unit-card-content">
-                  <span className="property-location">{unit.roomType}</span>
+                  <span className="unit-card-room-type">
+                    {roomTypeLabel(unit.roomType)}
+                  </span>
                   <h3>{unit.title}</h3>
                   <p>{unit.description}</p>
                   <div className="unit-card-footer">

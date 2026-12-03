@@ -6,7 +6,9 @@ import PropertyGallery from "@/components/property-gallery";
 import SiteFooter from "@/components/site-footer";
 import SiteHeader from "@/components/site-header";
 import { parseDriveTour } from "@/lib/drive-tour";
+import { roomTypeLabel } from "@/lib/properties";
 import { getPropertyBySlug } from "@/lib/property-repository";
+import { ROOM_IMAGE_LIMIT } from "@/lib/room-images";
 
 function ArrowIcon() {
   return (
@@ -65,14 +67,22 @@ export default async function RentalUnitPage({
         <section className="detail-hero content-section">
           <PropertyGallery
             className="detail-image"
-            images={[unit.image, ...property.gallery]}
+            images={
+              unit.gallery?.length
+                ? unit.gallery
+                : [...new Set([unit.image, ...property.gallery])].slice(
+                    0,
+                    ROOM_IMAGE_LIMIT,
+                  )
+            }
             alt={unit.title}
-            label={unit.roomType}
+            label={roomTypeLabel(unit.roomType)}
             priority
+            repeatImages={false}
           />
           <div className="detail-copy">
             <span className="property-location">
-              {unit.roomType} · {property.city}
+              {roomTypeLabel(unit.roomType)} · {property.city}
             </span>
             <h1>{unit.title}</h1>
             <p>{unit.description}</p>

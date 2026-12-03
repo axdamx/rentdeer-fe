@@ -433,7 +433,7 @@ export default function Home() {
           <div className="rd-reviews-heading">
             <span className="rd-script-label">Stories that stay</span>
             <h2>
-              The Reviews Speak <em>for Themselves</em>
+              Words From <em>Landlord &amp; Tenants</em>
             </h2>
           </div>
           <section

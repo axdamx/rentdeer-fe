@@ -4,7 +4,6 @@ import { motion } from "motion/react";
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import Link from "@/components/navigation-link";
-import { gmailComposeHref } from "@/lib/contact-links";
 import { navigationItems } from "@/lib/navigation";
 import { useSiteNavigation } from "@/lib/use-site-navigation";
 import { useSiteSettings } from "@/lib/use-site-settings";
@@ -34,7 +33,7 @@ const propertyLocations = [
 export default function SiteHeader({ active, tone = "dark" }: SiteHeaderProps) {
   const isVisible = useSiteNavigation();
   const hasMenuLinks = navigationItems.some((item) => isVisible(item.id));
-  const { settings, contactPending } = useSiteSettings();
+  const { settings } = useSiteSettings();
   const [menuOpen, setMenuOpen] = useState(false);
   const [openDropdown, setOpenDropdown] = useState<
     "properties" | "services" | null
@@ -310,35 +309,23 @@ export default function SiteHeader({ active, tone = "dark" }: SiteHeaderProps) {
           </Link>
         )}
         {isVisible("contact") && (
-          <a
+          <Link
             className="nav-link nav-contact-mobile"
-            href={
-              contactPending
-                ? undefined
-                : gmailComposeHref(settings?.companyEmail)
-            }
-            target="_blank"
-            rel="noreferrer"
+            href="/contact#enquiry-form"
             onClick={closeNavigation}
           >
             Contact Us
-          </a>
+          </Link>
         )}
       </nav>
       {isVisible("contact") && (
-        <a
+        <Link
           className="contact-button"
-          href={
-            contactPending
-              ? undefined
-              : gmailComposeHref(settings?.companyEmail)
-          }
-          target="_blank"
-          rel="noreferrer"
+          href="/contact#enquiry-form"
           onClick={closeNavigation}
         >
           Contact Us
-        </a>
+        </Link>
       )}
       {hasMenuLinks && (
         <MotionButton

@@ -34,6 +34,7 @@ import {
 } from "@/lib/rental-options";
 import { createClient } from "@/lib/supabase/server";
 import { resolvePropertyDetails } from "./property-details";
+import { ROOM_IMAGE_LIMIT } from "./room-images";
 
 const propertyBaseSelect = `
   *,
@@ -199,6 +200,13 @@ function mapRentalOption(
   option: RentalOptionRow,
   propertyImage: string,
 ): Property["units"][number] {
+  const cover = mediaUrl(option.media_assets);
+  const gallery = cover
+    ? [...new Set([cover, ...mediaGallery(option.media_assets)])].slice(
+        0,
+        ROOM_IMAGE_LIMIT,
+      )
+    : undefined;
   return {
     id: option.id,
     slug: option.slug,
@@ -206,7 +214,8 @@ function mapRentalOption(
     internalCode: option.internal_code ?? undefined,
     variant: option.variant ?? undefined,
     roomType: roomTypeLabels[option.room_type] ?? "Single Bedroom",
-    image: mediaUrl(option.media_assets) ?? propertyImage,
+    image: cover ?? propertyImage,
+    gallery,
     monthlyRent: option.price_min,
     maximumRent: option.price_max ?? undefined,
     priceNote: option.price_note ?? undefined,
@@ -716,7 +725,7 @@ export async function saveProperty(input: PropertyInput, userId: string) {
 
   const { data: savedOptions, error: optionsError } = await supabase
     .from("rental_options")
-    .upsert(optionRows)
+    .upsert(optionRows, { defaultToNull: false })
     .select("id");
   if (optionsError) throw optionsError;
 

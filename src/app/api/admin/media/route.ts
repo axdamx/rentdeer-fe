@@ -1,22 +1,12 @@
 import { NextResponse } from "next/server";
 import { getAdminUser } from "@/lib/auth";
+import {
+  LISTING_IMAGE_MAX_BYTES,
+  listingImageTypes,
+  ROOM_IMAGE_LIMIT,
+  safeListingImageName,
+} from "@/lib/room-images";
 import { createClient } from "@/lib/supabase/server";
-
-const allowedTypes = new Set([
-  "image/jpeg",
-  "image/png",
-  "image/webp",
-  "image/avif",
-]);
-const maxFileSize = 10 * 1024 * 1024;
-
-function safeFileName(name: string) {
-  return name
-    .toLowerCase()
-    .replace(/[^a-z0-9.]+/g, "-")
-    .replace(/^-+|-+$/g, "")
-    .slice(-120);
-}
 
 export async function POST(request: Request) {
   const admin = await getAdminUser();
@@ -49,7 +39,9 @@ export async function POST(request: Request) {
     }
     if (
       files.some(
-        (file) => !allowedTypes.has(file.type) || file.size > maxFileSize,
+        (file) =>
+          !listingImageTypes.has(file.type) ||
+          file.size > LISTING_IMAGE_MAX_BYTES,
       )
     ) {
       return NextResponse.json(
@@ -92,10 +84,20 @@ export async function POST(request: Request) {
         : ownerType === "rentalOption"
           ? "rental-options"
           : "content-sections";
-    const { count } = await supabase
+    const { count, error: countError } = await supabase
       .from("media_assets")
       .select("id", { count: "exact", head: true })
       .eq(ownerColumn, ownerId);
+    if (countError) throw countError;
+    if (
+      ownerType === "rentalOption" &&
+      (count ?? 0) + files.length > ROOM_IMAGE_LIMIT
+    ) {
+      return NextResponse.json(
+        { error: "A room can have up to 3 images." },
+        { status: 409 },
+      );
+    }
     const uploaded: Array<{
       id: string;
       url: string;
@@ -105,7 +107,7 @@ export async function POST(request: Request) {
     }> = [];
 
     for (const [index, file] of files.entries()) {
-      const path = `${folder}/${ownerId}/${crypto.randomUUID()}-${safeFileName(file.name)}`;
+      const path = `${folder}/${ownerId}/${crypto.randomUUID()}-${safeListingImageName(file.name)}`;
       const alt = file.name.replace(/\.[^.]+$/, "").replace(/[-_]+/g, " ");
       const isCover = (count ?? 0) === 0 && index === 0;
       const sortOrder = (count ?? 0) + index;

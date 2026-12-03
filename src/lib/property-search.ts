@@ -43,7 +43,7 @@ const facilityAliases: Record<string, string[]> = {
 };
 
 const roomAliases: [string, RegExp][] = [
-  ["Master Bedroom", /\bmaster\s+(?:bedroom|room)\b/i],
+  ["Master Bedroom", /\bmaster\s+(?:suite\s+)?(?:bedroom|room)\b/i],
   ["Medium Bedroom", /\bmedium\s+(?:bedroom|room)\b/i],
   ["Single Bedroom", /\bsingle\s+(?:bedroom|room)\b/i],
   ["Small Room", /\bsmall\s+(?:bedroom|room)\b/i],

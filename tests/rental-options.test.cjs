@@ -298,10 +298,11 @@ test("WhatsApp drafts use the saved number and preserve the room, property and l
     normalizePhone,
   } = load("../src/lib/contact-links.ts");
   const general = new URL(generalWhatsappHref());
-  assert.equal(general.origin, "https://wasap.my");
-  assert.match(
-    decodeURIComponent(general.pathname),
-    /^\/60193433804\/.*general question/,
+  assert.equal(general.origin, "https://wa.me");
+  assert.equal(general.pathname, "/60193433804");
+  assert.equal(
+    general.searchParams.get("text"),
+    "Hi RentDeer! I visited your website and would like to make an enquiry",
   );
 
   assert.equal(normalizePhone("0193433804"), "60193433804");
@@ -342,6 +343,127 @@ test("WhatsApp drafts use the saved number and preserve the room, property and l
     "hello.rentdeer@gmail.com",
   );
   assert.equal(gmail.searchParams.get("body"), "First line\nSecond line");
+});
+
+test("the enquiry form stores the message before sending a copy to RentDeer", async (t) => {
+  const { PostgrestClient } = require("@supabase/postgrest-js");
+  const mailEnv = ["RESEND_API_KEY", "ENQUIRY_EMAIL_FROM"];
+  const oldEnv = mailEnv.map((name) => process.env[name]);
+  process.env.RESEND_API_KEY = "fixture-key";
+  process.env.ENQUIRY_EMAIL_FROM = "RentDeer <test@example.com>";
+  t.after(() => {
+    for (const [index, name] of mailEnv.entries()) {
+      if (oldEnv[index] === undefined) delete process.env[name];
+      else process.env[name] = oldEnv[index];
+    }
+  });
+  const contacts = load("../src/lib/contact-links.ts");
+  const mailer = load("../src/lib/enquiry-email.ts", {
+    "@/lib/contact-links": contacts,
+    "@/lib/site-settings": {
+      getSiteSettings: async () => ({ companyEmail: contacts.rentDeerEmail }),
+    },
+  });
+  const input = {
+    firstName: "Test",
+    lastName: "Visitor",
+    email: "visitor@example.com",
+    topic: "General Enquiry",
+    message: "Could you share details about the rooms?",
+    consent: true,
+  };
+  let storedCount = 0;
+  const client = new PostgrestClient("https://example.supabase.co/rest/v1", {
+    fetch: async (url, init) => {
+      assert.equal(new URL(url).pathname, "/rest/v1/enquiries");
+      assert.equal(init.method, "POST");
+      assert.equal(JSON.parse(init.body).message, input.message);
+      storedCount++;
+      return new Response(null, { status: 201 });
+    },
+  });
+  let providerStatus = 200;
+  let sendCount = 0;
+  t.mock.method(console, "error", () => {});
+  t.mock.method(global, "fetch", async (url, init) => {
+    assert.equal(url, "https://api.resend.com/emails");
+    assert.equal(storedCount, ++sendCount);
+    const mail = JSON.parse(init.body);
+    assert.deepEqual(mail.to, ["hello.rentdeer@gmail.com"]);
+    assert.equal(mail.reply_to, input.email);
+    assert.ok(mail.text.endsWith(input.message));
+    return new Response(null, { status: providerStatus });
+  });
+  const { POST } = load("../src/app/api/enquiries/route.ts", {
+    "@/lib/enquiry-email": mailer,
+    "@/lib/listing-schema": listingSchema,
+    "@/lib/supabase/server": { createClient: async () => client },
+  });
+  const submit = () =>
+    POST(
+      new Request("https://rentdeer.example/api/enquiries", {
+        method: "POST",
+        body: JSON.stringify(input),
+      }),
+    );
+  const sent = await submit();
+  assert.equal(sent.status, 201);
+  assert.deepEqual(await sent.json(), { success: true, emailSent: true });
+  providerStatus = 502;
+  const saved = await submit();
+  assert.equal(saved.status, 201);
+  assert.deepEqual(await saved.json(), { success: true, emailSent: false });
+  assert.equal(storedCount, 2);
+});
+
+test("the first three room photos use the room cover and stable gallery order", async (t) => {
+  const { PostgrestClient } = require("@supabase/postgrest-js");
+  const storageBase = "https://example.supabase.co";
+  const previousBase = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  process.env.NEXT_PUBLIC_SUPABASE_URL = storageBase;
+  t.after(() => {
+    if (previousBase === undefined) delete process.env.NEXT_PUBLIC_SUPABASE_URL;
+    else process.env.NEXT_PUBLIC_SUPABASE_URL = previousBase;
+  });
+  const media = (name, sortOrder, cover = false) => ({
+    bucket: "listing-media",
+    object_path: `${name}.jpg`,
+    sort_order: sortOrder,
+    is_cover: cover,
+  });
+  const client = new PostgrestClient(`${storageBase}/rest/v1`, {
+    fetch: async () =>
+      Response.json({
+        slug: "test-residence",
+        media_assets: [media("property", 0, true)],
+        rental_options: [
+          {
+            slug: "with-images",
+            media_assets: [
+              media("second", 0),
+              media("cover", 2, true),
+              media("legacy", 3),
+              media("third", 1),
+            ],
+          },
+          { slug: "without-images", media_assets: [] },
+        ],
+      }),
+  });
+  const db = load("../src/lib/property-repository.ts", {
+    ...overrides,
+    "@/lib/env": { hasSupabaseEnv: () => true },
+    "@/lib/supabase/server": { createClient: async () => client },
+  });
+  const result = await db.getPropertyBySlug("test-residence");
+  const imageUrl = (name) =>
+    `${storageBase}/storage/v1/object/public/listing-media/${name}.jpg`;
+  assert.equal(result.units[0].image, imageUrl("cover"));
+  assert.deepEqual(
+    result.units[0].gallery,
+    ["cover", "second", "third"].map(imageUrl),
+  );
+  assert.equal(result.units[1].image, imageUrl("property"));
 });
 
 test("property information and 360 tours survive validation, saving and reopening", async () => {

@@ -85,7 +85,7 @@ export default async function AdminDashboardPage() {
     <>
       <AdminPageHeader
         eyebrow="Overview"
-        title="Good morning, Adam."
+        title="Good morning, Rentdeer."
         description="Here is what is happening across RentDeer today."
         actions={
           <Button

@@ -106,6 +106,13 @@ An optional server-side `GOOGLE_DRIVE_API_KEY` restricted to the Drive API lets
 the app try the Drive API as a video source. Hosted video URLs that allow
 cross-origin playback also work in the viewer.
 
+## Room images
+
+Open **Admin → Listings → Rental options** and save the listing before
+uploading room photos. Each room accepts up to three JPG, PNG, WebP or AVIF
+images of up to 10 MB each. Room photos appear on that room's card and detail
+gallery. Apply the room-image migration to enforce the limit in PostgreSQL.
+
 ## Contact enquiries
 
 Open **Admin → Settings → Contact details** to update the public phone,
@@ -113,7 +120,8 @@ tenant and landlord WhatsApp numbers, enquiry email, and office address.
 Tenant WhatsApp also controls the number used by listing buttons and the
 floating WhatsApp button.
 
-To send new contact form submissions to the configured enquiry email, set
+The contact form saves submissions in Supabase and sends a copy to the configured
+enquiry email, which defaults to `hello.rentdeer@gmail.com`. To enable delivery, set
 `RESEND_API_KEY` and `ENQUIRY_EMAIL_FROM` in the application environment. Use
 a From address on a verified Resend domain. The message sets the visitor's
 email as Reply-To. Every successful submission appears under **Admin →

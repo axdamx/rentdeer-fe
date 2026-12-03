@@ -31,14 +31,10 @@ const navigation = [
 
 export default function AdminShell({
   children,
-  user,
+  role = "Administrator",
 }: {
   children: ReactNode;
-  user?: {
-    displayName: string | null;
-    email: string | null;
-    role: string;
-  } | null;
+  role?: string;
 }) {
   const pathname = usePathname();
   const router = useRouter();
@@ -142,12 +138,10 @@ export default function AdminShell({
               <span className="admin-notification-dot" />
             </button>
             <div className="admin-user">
-              <span>MA</span>
+              <span aria-hidden="true">R</span>
               <div>
-                <strong>
-                  {user?.displayName || user?.email || "Administrator"}
-                </strong>
-                <small>{user?.role || "Administrator"}</small>
+                <strong>Rentdeer</strong>
+                <small>{role}</small>
               </div>
             </div>
           </div>
