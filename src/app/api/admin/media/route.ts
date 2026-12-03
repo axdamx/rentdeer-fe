@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getAdminUser } from "@/lib/auth";
 import {
+  LISTING_IMAGE_BATCH_LIMIT,
   LISTING_IMAGE_MAX_BYTES,
   listingImageTypes,
   ROOM_IMAGE_LIMIT,
@@ -31,9 +32,9 @@ export async function POST(request: Request) {
         { status: 400 },
       );
     }
-    if (!files.length || files.length > 12) {
+    if (!files.length || files.length > LISTING_IMAGE_BATCH_LIMIT) {
       return NextResponse.json(
-        { error: "Choose between 1 and 12 images." },
+        { error: `Choose between 1 and ${LISTING_IMAGE_BATCH_LIMIT} images.` },
         { status: 400 },
       );
     }
@@ -94,7 +95,7 @@ export async function POST(request: Request) {
       (count ?? 0) + files.length > ROOM_IMAGE_LIMIT
     ) {
       return NextResponse.json(
-        { error: "A room can have up to 3 images." },
+        { error: `A room can have up to ${ROOM_IMAGE_LIMIT} images.` },
         { status: 409 },
       );
     }

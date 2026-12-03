@@ -111,6 +111,31 @@ test("location filters apply before the page limit, and out-of-range pages recov
   assert.equal(empty.data.length, 0);
 });
 
+test("Cheras listing filters include Bandar Sri Permaisuri and keep other Kuala Lumpur areas out", () => {
+  const pixel = {
+    ...fixture[0],
+    slug: "pixel-city-sentral",
+    city: "Kuala Lumpur",
+    area: "Bandar Sri Permaisuri",
+  };
+  const other = { ...fixture[1], city: "Kuala Lumpur", area: "Sentul" };
+  for (const url of ["area=cheras", "city=Cheras", "city=cheras"]) {
+    const filters = search.readPropertySearch(new URLSearchParams(url));
+    assert.equal(filters.city, "Cheras");
+    assert.deepEqual(search.filterFallbackProperties([pixel, other], filters), [
+      pixel,
+    ]);
+    const query = search.propertyLocationFilter(filters.city);
+    assert.ok(query.includes('area.ilike."Bandar Sri Permaisuri"'));
+    assert.ok(!query.includes('city.ilike."Kuala Lumpur"'));
+  }
+  assert.ok(
+    search
+      .propertyLocationFilter("Sentul")
+      .includes('area.not.ilike."Bandar Sri Permaisuri"'),
+  );
+});
+
 test("combined room, budget and furnishing filters match a single published option", () => {
   const property = {
     ...fixture[0],

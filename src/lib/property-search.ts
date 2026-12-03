@@ -1,5 +1,11 @@
 import referenceData from "../data/listing-reference-data.json";
-import { localAreas, matchesPropertyLocation } from "./local-areas";
+import {
+  findLocalArea,
+  findLocalRegion,
+  localAreaNames,
+  localAreas,
+  matchesPropertyLocation,
+} from "./local-areas";
 import { type Property, roomTypes } from "./properties";
 
 export const LISTINGS_PAGE_SIZE = 9;
@@ -166,7 +172,8 @@ export function positiveInteger(
 }
 
 export function readPropertySearch(params: Pick<URLSearchParams, "get">) {
-  const area = localAreas.find((item) => item.key === params.get("area"));
+  const location = params.get("city")?.trim() || defaultPropertySearch.city;
+  const area = findLocalArea(params.get("area")) ?? findLocalArea(location);
   const budget = (params.get("budget") ?? "").split("-").map(Number);
   const validBudget =
     budget.length === 2 &&
@@ -175,7 +182,7 @@ export function readPropertySearch(params: Pick<URLSearchParams, "get">) {
   const type = params.get("type");
   return interpretPropertySearch({
     query: (params.get("query") ?? "").trim().slice(0, 200),
-    city: area?.name ?? params.get("city") ?? "All locations",
+    city: area?.name ?? findLocalRegion(location) ?? location,
     type: roomTypes.find((item) => item === type) ?? "All",
     minPrice: validBudget ? budget[0] : 0,
     maxPrice: validBudget ? budget[1] : 0,
@@ -204,17 +211,21 @@ const literal = (value: string) =>
 
 export function propertyLocationFilter(selected: string) {
   if (!selected || selected === "All locations") return null;
-  const area = localAreas.find(
-    (item) => item.key === selected || item.name === selected,
-  );
-  const regionAreas = localAreas.filter((item) => item.region === selected);
-  if (!area && !regionAreas.length) {
+  const area = findLocalArea(selected);
+  const region = findLocalRegion(selected);
+  const selectedAreas = area
+    ? [area]
+    : localAreas.filter((item) => item.region === region);
+  if (!selectedAreas.length) {
     return `city.ilike.${literal(selected)},area.ilike.${literal(selected)}`;
   }
-  const names = area ? [area.name] : regionAreas.map((item) => item.name);
+  const names = selectedAreas.flatMap(localAreaNames);
   // A known area takes precedence over a legacy city name, matching the homepage catalog.
-  const unknownArea = `or(area.is.null,and(${localAreas.map((item) => `area.not.ilike.${literal(item.name)}`).join(",")}))`;
-  const fallbackCities = area ? names : [...names, selected];
+  const unknownArea = `or(area.is.null,and(${localAreas
+    .flatMap(localAreaNames)
+    .map((name) => `area.not.ilike.${literal(name)}`)
+    .join(",")}))`;
+  const fallbackCities = region ? [...names, region] : names;
   return [
     ...names.map((name) => `area.ilike.${literal(name)}`),
     `and(${unknownArea},or(${fallbackCities.map((name) => `city.ilike.${literal(name)}`).join(",")}))`,

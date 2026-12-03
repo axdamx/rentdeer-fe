@@ -4,29 +4,13 @@ import Image from "next/image";
 import { useMemo, useState } from "react";
 import Lightbox from "yet-another-react-lightbox";
 
-const MAX_GALLERY_IMAGES = 5;
-
 type PropertyGalleryProps = {
   alt: string;
   className?: string;
   images: string[];
   label?: string;
   priority?: boolean;
-  repeatImages?: boolean;
 };
-
-function cloneImages(images: string[]) {
-  const sourceImages = images.filter(Boolean).slice(0, MAX_GALLERY_IMAGES);
-
-  if (sourceImages.length === 0) {
-    return [];
-  }
-
-  return Array.from(
-    { length: MAX_GALLERY_IMAGES },
-    (_, index) => sourceImages[index % sourceImages.length],
-  );
-}
 
 export default function PropertyGallery({
   alt,
@@ -34,34 +18,26 @@ export default function PropertyGallery({
   images,
   label,
   priority = false,
-  repeatImages = true,
 }: PropertyGalleryProps) {
-  const galleryImages = useMemo(
-    () =>
-      repeatImages ? cloneImages(images) : [...new Set(images.filter(Boolean))],
-    [images, repeatImages],
-  );
   const slides = useMemo(
     () =>
-      galleryImages.map((src, index) => ({
+      [...new Set(images.filter(Boolean))].map((src, index) => ({
         alt: `${alt} image ${index + 1}`,
         src,
       })),
-    [alt, galleryImages],
+    [alt, images],
   );
-  const [activeIndex, setActiveIndex] = useState(0);
+  const [selectedIndex, setSelectedIndex] = useState(0);
   const [lightboxOpen, setLightboxOpen] = useState(false);
 
   if (slides.length === 0) {
     return null;
   }
 
-  const showPrevious = () => {
-    setActiveIndex((index) => (index === 0 ? slides.length - 1 : index - 1));
-  };
-  const showNext = () => {
-    setActiveIndex((index) => (index + 1) % slides.length);
-  };
+  const activeIndex = Math.min(selectedIndex, slides.length - 1);
+  const showPrevious = () =>
+    setSelectedIndex((activeIndex - 1 + slides.length) % slides.length);
+  const showNext = () => setSelectedIndex((activeIndex + 1) % slides.length);
 
   return (
     <div
@@ -89,18 +65,14 @@ export default function PropertyGallery({
           <button
             type="button"
             onClick={showPrevious}
-            aria-label="Previous property image"
+            aria-label="Previous photo"
           >
             <span aria-hidden="true">←</span>
           </button>
           <span aria-live="polite">
             {activeIndex + 1} / {slides.length}
           </span>
-          <button
-            type="button"
-            onClick={showNext}
-            aria-label="Next property image"
-          >
+          <button type="button" onClick={showNext} aria-label="Next photo">
             <span aria-hidden="true">→</span>
           </button>
         </div>
@@ -110,7 +82,7 @@ export default function PropertyGallery({
         close={() => setLightboxOpen(false)}
         index={activeIndex}
         slides={slides}
-        on={{ view: ({ index }) => setActiveIndex(index) }}
+        on={{ view: ({ index }) => setSelectedIndex(index) }}
       />
     </div>
   );

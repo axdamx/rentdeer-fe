@@ -8,7 +8,6 @@ import SiteHeader from "@/components/site-header";
 import { parseDriveTour } from "@/lib/drive-tour";
 import { roomTypeLabel } from "@/lib/properties";
 import { getPropertyBySlug } from "@/lib/property-repository";
-import { ROOM_IMAGE_LIMIT } from "@/lib/room-images";
 
 function ArrowIcon() {
   return (
@@ -38,6 +37,11 @@ export default async function RentalUnitPage({
   if (!property || !unit) {
     notFound();
   }
+  const photos = unit.gallery?.length
+    ? unit.gallery
+    : unit.image
+      ? [unit.image]
+      : [];
   const whatsappAction = (
     <ListingWhatsappLink
       className="rd-yellow-button"
@@ -65,21 +69,19 @@ export default async function RentalUnitPage({
         </div>
 
         <section className="detail-hero content-section">
-          <PropertyGallery
-            className="detail-image"
-            images={
-              unit.gallery?.length
-                ? unit.gallery
-                : [...new Set([unit.image, ...property.gallery])].slice(
-                    0,
-                    ROOM_IMAGE_LIMIT,
-                  )
-            }
-            alt={unit.title}
-            label={roomTypeLabel(unit.roomType)}
-            priority
-            repeatImages={false}
-          />
+          {photos.length ? (
+            <PropertyGallery
+              className="detail-image"
+              images={photos}
+              alt={unit.title}
+              label={roomTypeLabel(unit.roomType)}
+              priority
+            />
+          ) : (
+            <div className="detail-image room-image-placeholder">
+              No room photos yet
+            </div>
+          )}
           <div className="detail-copy">
             <span className="property-location">
               {roomTypeLabel(unit.roomType)} · {property.city}

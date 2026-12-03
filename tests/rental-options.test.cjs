@@ -416,7 +416,7 @@ test("the enquiry form stores the message before sending a copy to RentDeer", as
   assert.equal(storedCount, 2);
 });
 
-test("the first three room photos use the room cover and stable gallery order", async (t) => {
+test("property and room galleries keep their own photos in cover-first order", async (t) => {
   const { PostgrestClient } = require("@supabase/postgrest-js");
   const storageBase = "https://example.supabase.co";
   const previousBase = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -431,24 +431,44 @@ test("the first three room photos use the room cover and stable gallery order", 
     sort_order: sortOrder,
     is_cover: cover,
   });
+  const rentalOptions = [
+    {
+      slug: "with-images",
+      media_assets: [
+        media("second", 0),
+        media("cover", 6, true),
+        media("legacy", 5),
+        media("sixth", 4),
+        media("third", 1),
+        media("fifth", 3),
+        media("fourth", 2),
+      ],
+    },
+    { slug: "without-images", media_assets: [] },
+  ];
   const client = new PostgrestClient(`${storageBase}/rest/v1`, {
-    fetch: async () =>
-      Response.json({
+    fetch: async (requestUrl) => {
+      const url = new URL(requestUrl);
+      if (url.pathname.endsWith("/rental_options")) {
+        return Response.json(rentalOptions, {
+          headers: { "Content-Range": "0-1/2" },
+        });
+      }
+      if (url.searchParams.get("select") === "id") {
+        return Response.json({ id: "property-id" });
+      }
+      return Response.json({
+        id: "property-id",
         slug: "test-residence",
-        media_assets: [media("property", 0, true)],
-        rental_options: [
-          {
-            slug: "with-images",
-            media_assets: [
-              media("second", 0),
-              media("cover", 2, true),
-              media("legacy", 3),
-              media("third", 1),
-            ],
-          },
-          { slug: "without-images", media_assets: [] },
+        media_assets: [
+          media("lobby", 0),
+          media("building", 1, true),
+          media("pool", 2),
+          media("gym", 3),
         ],
-      }),
+        rental_options: rentalOptions,
+      });
+    },
   });
   const db = load("../src/lib/property-repository.ts", {
     ...overrides,
@@ -458,12 +478,24 @@ test("the first three room photos use the room cover and stable gallery order", 
   const result = await db.getPropertyBySlug("test-residence");
   const imageUrl = (name) =>
     `${storageBase}/storage/v1/object/public/listing-media/${name}.jpg`;
+  assert.deepEqual(
+    result.gallery,
+    ["building", "lobby", "pool", "gym"].map(imageUrl),
+  );
   assert.equal(result.units[0].image, imageUrl("cover"));
   assert.deepEqual(
     result.units[0].gallery,
-    ["cover", "second", "third"].map(imageUrl),
+    ["cover", "second", "third", "fourth", "fifth", "sixth"].map(imageUrl),
   );
-  assert.equal(result.units[1].image, imageUrl("property"));
+  assert.equal(result.units[1].image, null);
+  assert.equal(result.units[1].gallery, undefined);
+
+  const roomPage = await db.listRentalOptions("test-residence", {
+    type: "All",
+    availability: "all",
+    page: 1,
+  });
+  assert.deepEqual(roomPage.data, result.units);
 });
 
 test("property information and 360 tours survive validation, saving and reopening", async () => {
@@ -699,7 +731,7 @@ test("database rental queries request nine matching published rooms from only th
       const parsed = new URL(url);
       requests.push(parsed);
       return parsed.pathname.endsWith("/properties")
-        ? new Response(JSON.stringify({ id: property.id, media_assets: [] }), {
+        ? new Response(JSON.stringify({ id: property.id }), {
             status: 200,
             headers: { "Content-Type": "application/json" },
           })
@@ -724,6 +756,7 @@ test("database rental queries request nine matching published rooms from only th
   });
   assert.equal(result.total, 500);
   assert.equal(requests.length, 2);
+  assert.equal(requests[0].searchParams.get("select"), "id");
   const params = requests[1].searchParams;
   assert.equal(params.get("property_id"), "eq.property-id");
   assert.equal(params.get("status"), "eq.published");

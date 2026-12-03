@@ -202,12 +202,18 @@ export default function RentalOptionsBrowser({
             {data.data.map((unit) => (
               <article className="unit-card" key={unit.slug}>
                 <div className="unit-card-image">
-                  <Image
-                    src={unit.image}
-                    alt={unit.title}
-                    fill
-                    sizes="(max-width: 700px) 100vw, (max-width: 900px) 50vw, 33vw"
-                  />
+                  {unit.image ? (
+                    <Image
+                      src={unit.image}
+                      alt={unit.title}
+                      fill
+                      sizes="(max-width: 700px) 100vw, (max-width: 900px) 50vw, 33vw"
+                    />
+                  ) : (
+                    <div className="room-image-placeholder">
+                      No room photos yet
+                    </div>
+                  )}
                   <span
                     className={
                       unit.available

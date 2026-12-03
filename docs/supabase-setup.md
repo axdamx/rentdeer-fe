@@ -106,12 +106,16 @@ An optional server-side `GOOGLE_DRIVE_API_KEY` restricted to the Drive API lets
 the app try the Drive API as a video source. Hosted video URLs that allow
 cross-origin playback also work in the viewer.
 
-## Room images
+## Property and room photos
 
-Open **Admin → Listings → Rental options** and save the listing before
-uploading room photos. Each room accepts up to three JPG, PNG, WebP or AVIF
-images of up to 10 MB each. Room photos appear on that room's card and detail
-gallery. Apply the room-image migration to enforce the limit in PostgreSQL.
+Save the listing before adding photos. Use **Media** to manage property photos
+or **Rental options** to manage up to six photos per room. Both let you select
+multiple JPG, PNG, WebP or AVIF files and preview the saved photos. Rooms without
+their own photos show a photo placeholder. The browser
+resizes large photos to a 2048-pixel longest edge and uses compressed WebP when
+supported and beneficial. Files upload directly to Supabase Storage with a 10 MB
+limit per stored file. Apply the latest room-image migration to enforce the
+six-photo limit in PostgreSQL.
 
 ## Contact enquiries
 

@@ -10,6 +10,10 @@ import Image from "next/image";
 import { useRef, useSyncExternalStore } from "react";
 
 const pinnedSectionQuery = "(min-width: 901px) and (min-height: 680px)";
+const sideImageSizes =
+  "(max-width: 700px) 32vw, (max-width: 1480px) 18vw, 264px";
+const centerImageSizes =
+  "(max-width: 700px) 36vw, (max-width: 1480px) 20vw, 288px";
 
 function subscribeToLayout(onChange: () => void) {
   const media = window.matchMedia(pinnedSectionQuery);
@@ -89,7 +93,7 @@ export default function AboutParallaxIntro() {
                         src="/estatein/property-campus.png"
                         alt="RentDeer team gathering"
                         fill
-                        sizes="(max-width: 700px) 30vw, 16vw"
+                        sizes={sideImageSizes}
                       />
                     </div>
                     <div className="about-bento-tile about-bento-tall">
@@ -97,7 +101,7 @@ export default function AboutParallaxIntro() {
                         src="/estatein/property-villa.png"
                         alt="RentDeer community event"
                         fill
-                        sizes="(max-width: 700px) 30vw, 16vw"
+                        sizes={sideImageSizes}
                       />
                     </div>
                     <div className="about-bento-tile about-bento-medium">
@@ -105,7 +109,7 @@ export default function AboutParallaxIntro() {
                         src="/estatein/property-tower.png"
                         alt="RentDeer neighbourhood"
                         fill
-                        sizes="(max-width: 700px) 30vw, 16vw"
+                        sizes={sideImageSizes}
                       />
                     </div>
                   </motion.div>
@@ -119,7 +123,7 @@ export default function AboutParallaxIntro() {
                         src="/estatein/property-tower.png"
                         alt="A welcoming RentDeer home"
                         fill
-                        sizes="(max-width: 700px) 36vw, 19vw"
+                        sizes={centerImageSizes}
                       />
                     </div>
                     <div className="about-bento-tile about-bento-tall">
@@ -127,7 +131,7 @@ export default function AboutParallaxIntro() {
                         src="/estatein/property-campus.png"
                         alt="RentDeer team members at work"
                         fill
-                        sizes="(max-width: 700px) 36vw, 19vw"
+                        sizes={centerImageSizes}
                       />
                     </div>
                     <div className="about-bento-tile about-bento-short">
@@ -135,7 +139,7 @@ export default function AboutParallaxIntro() {
                         src="/estatein/property-villa.png"
                         alt="A comfortable rental living space"
                         fill
-                        sizes="(max-width: 700px) 36vw, 19vw"
+                        sizes={centerImageSizes}
                       />
                     </div>
                   </motion.div>
@@ -149,7 +153,7 @@ export default function AboutParallaxIntro() {
                         src="/estatein/property-villa.png"
                         alt="RentDeer team celebration"
                         fill
-                        sizes="(max-width: 700px) 30vw, 17vw"
+                        sizes={sideImageSizes}
                       />
                     </div>
                     <div className="about-bento-tile about-bento-medium">
@@ -157,7 +161,7 @@ export default function AboutParallaxIntro() {
                         src="/estatein/property-campus.png"
                         alt="RentDeer community members"
                         fill
-                        sizes="(max-width: 700px) 30vw, 17vw"
+                        sizes={sideImageSizes}
                       />
                     </div>
                     <div className="about-bento-tile about-bento-tall">
@@ -165,7 +169,7 @@ export default function AboutParallaxIntro() {
                         src="/estatein/property-tower.png"
                         alt="RentDeer managed property"
                         fill
-                        sizes="(max-width: 700px) 30vw, 17vw"
+                        sizes={sideImageSizes}
                       />
                     </div>
                   </motion.div>

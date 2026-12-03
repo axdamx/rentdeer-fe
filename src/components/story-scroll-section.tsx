@@ -14,24 +14,6 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
 const stories = [
   {
-    eyebrow: "Behind RentDeer",
-    title: "A better way to rent starts with care.",
-    description:
-      "In the heart of Damansara, during the difficult days of the COVID-19 pandemic, RentDeer Sdn Bhd was founded with a simple but meaningful purpose: make comfortable, quality living accessible to everyone.",
-    detail:
-      "We bring renters and landlords together with well-managed homes, clearer communication, and support that continues after move-in.",
-    href: "/about#story",
-  },
-  {
-    eyebrow: "Striving For Change",
-    title: "Rental living should feel fairer for everyone.",
-    description:
-      "From the beginning, we have aimed to improve the standard of rental living for both tenants and landlords through proper management, clear communication, and sincere care.",
-    detail:
-      "For renters, that means clean, move-in-ready rooms. For landlords, it means dependable tenants, consistent upkeep, and a team they can trust.",
-    href: "/about#rental-belief",
-  },
-  {
     eyebrow: "Who Are We",
     title: "RentDeer History",
     description:
@@ -41,13 +23,13 @@ const stories = [
     href: "/about#story",
   },
   {
-    eyebrow: "Our Next Chapter",
-    title: "Looking To The Future",
+    eyebrow: "Striving for Changes",
+    title: "Rental living should feel fairer for everyone.",
     description:
-      "As we step forward, RentDeer is poised for even greater heights. We are actively seeking passionate individuals to join our dynamic team, help us expand our reach, and enhance our services.",
+      "From the beginning, we have aimed to improve the standard of rental living for both tenants and landlords through proper management, clear communication, and sincere care.",
     detail:
-      "Our goal is not just to grow as a company, but to better serve our clients and contribute positively to our community. We remain committed to creating a new standard of living that is both high-quality and affordable.",
-    href: "/contact",
+      "For renters, that means clean, move-in-ready rooms. For landlords, it means dependable tenants, consistent upkeep, and a team they can trust.",
+    href: "/about#rental-belief",
   },
 ] as const;
 

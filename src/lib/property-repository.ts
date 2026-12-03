@@ -196,10 +196,7 @@ function mediaGallery(media: MediaRow[] | null | undefined) {
     .filter(Boolean);
 }
 
-function mapRentalOption(
-  option: RentalOptionRow,
-  propertyImage: string,
-): Property["units"][number] {
+function mapRentalOption(option: RentalOptionRow): Property["units"][number] {
   const cover = mediaUrl(option.media_assets);
   const gallery = cover
     ? [...new Set([cover, ...mediaGallery(option.media_assets)])].slice(
@@ -214,7 +211,7 @@ function mapRentalOption(
     internalCode: option.internal_code ?? undefined,
     variant: option.variant ?? undefined,
     roomType: roomTypeLabels[option.room_type] ?? "Single Bedroom",
-    image: cover ?? propertyImage,
+    image: cover,
     gallery,
     monthlyRent: option.price_min,
     maximumRent: option.price_max ?? undefined,
@@ -240,10 +237,12 @@ function mapRentalOption(
 function mapProperty(row: PropertyRow): Property {
   const propertyImage =
     mediaUrl(row.media_assets) ?? "/estatein/property-villa.png";
-  const gallery = mediaGallery(row.media_assets);
+  const gallery = [
+    ...new Set([propertyImage, ...mediaGallery(row.media_assets)]),
+  ];
   const units = [...(row.rental_options ?? [])]
     .sort((a, b) => a.sort_order - b.sort_order)
-    .map((option) => mapRentalOption(option, propertyImage));
+    .map(mapRentalOption);
 
   return {
     id: row.id,
@@ -261,7 +260,7 @@ function mapProperty(row: PropertyRow): Property {
     longitude: row.longitude == null ? undefined : Number(row.longitude),
     propertyType: row.property_type,
     image: propertyImage,
-    gallery: gallery.length ? gallery : [propertyImage],
+    gallery,
     description: row.description,
     managedBy: row.managed_by,
     facilities: [...(row.property_facilities ?? [])]
@@ -523,7 +522,7 @@ export async function listRentalOptions(
   const supabase = await createClient();
   const propertyResult = await supabase
     .from("properties")
-    .select("id, media_assets(bucket, object_path, is_cover, sort_order)")
+    .select("id")
     .eq("slug", slug)
     .eq("status", "published")
     .maybeSingle();
@@ -551,12 +550,7 @@ export async function listRentalOptions(
     return listRentalOptions(slug, { ...filters, page: 1 });
   if (error) throw error;
   return {
-    data: ((data ?? []) as unknown as RentalOptionRow[]).map((unit) =>
-      mapRentalOption(
-        unit,
-        mediaUrl(property.media_assets) ?? "/estatein/property-villa.png",
-      ),
-    ),
+    data: ((data ?? []) as unknown as RentalOptionRow[]).map(mapRentalOption),
     total: count ?? 0,
     page: count ? filters.page : 1,
     pageSize,

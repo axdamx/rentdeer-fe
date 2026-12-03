@@ -51,8 +51,12 @@ test("area matching uses exact area first, then legacy city; it never guesses su
     "cheras",
   );
   assert.equal(
-    resolveLocalArea({ area: "Bandar Sri Permaisuri", city: "Kuala Lumpur" }),
-    undefined,
+    resolveLocalArea({ area: "Bandar Sri Permaisuri", city: "Sentul" }).key,
+    "cheras",
+  );
+  assert.equal(
+    resolveLocalArea({ city: "  bandar sri permaisuri " }).key,
+    "cheras",
   );
   assert.equal(
     resolveLocalArea({ area: "Sentul Heights", city: "Kuala Lumpur" }),
@@ -69,8 +73,14 @@ test("regional and area filters exclude unrelated developments", () => {
   assert.equal(matchesPropertyLocation(pj, "Kuala Lumpur"), false);
   assert.equal(matchesPropertyLocation(sentul, "Puchong"), false);
   assert.equal(matchesPropertyLocation(meta, "Puchong"), true);
+  const permaisuri = property(4, "Bandar Sri Permaisuri");
+  assert.equal(matchesPropertyLocation(permaisuri, "Cheras"), true);
+  assert.equal(matchesPropertyLocation(permaisuri, "Kuala Lumpur"), true);
+  assert.equal(matchesPropertyLocation(permaisuri, "kuala lumpur"), true);
+  assert.equal(matchesPropertyLocation(permaisuri, "Sentul"), false);
+  assert.equal(buildLocalAreaCards([permaisuri])[0].key, "cheras");
   assert.equal(
-    matchesPropertyLocation(property(4, "Semarak"), "Semarak"),
+    matchesPropertyLocation(property(5, "Semarak"), "Semarak"),
     true,
   );
 });

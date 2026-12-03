@@ -6,7 +6,6 @@ import {
   ArrowRight,
   Check,
   ExternalLink,
-  ImagePlus,
   LocateFixed,
   Plus,
   Save,
@@ -14,8 +13,8 @@ import {
 } from "lucide-react";
 import { useEffect, useState } from "react";
 import AdminAddressLookup from "@/components/admin/admin-address-lookup";
+import AdminListingImages from "@/components/admin/admin-listing-images";
 import AdminListingInformation from "@/components/admin/admin-listing-information";
-import AdminRoomImages from "@/components/admin/admin-room-images";
 import AdminTransitConnections from "@/components/admin/admin-transit-connections";
 import Listing360Tour from "@/components/listing-360-tour";
 import Link from "@/components/navigation-link";
@@ -39,6 +38,7 @@ import type { Property } from "@/lib/properties";
 import { defaultPropertyDetails } from "@/lib/property-details";
 import { propertyLocation } from "@/lib/property-location";
 import { queryKeys } from "@/lib/query-keys";
+import { ROOM_IMAGE_LIMIT } from "@/lib/room-images";
 import { useRouter } from "@/lib/use-navigation-router";
 
 const steps = [
@@ -109,7 +109,6 @@ export default function AdminListingForm({
   const queryClient = useQueryClient();
   const [step, setStep] = useState(0);
   const [form, setForm] = useState<PropertyInput>(emptyProperty);
-  const [uploading, setUploading] = useState(false);
   const [customFacility, setCustomFacility] = useState("");
   const [locating, setLocating] = useState(false);
   const [locationNotice, setLocationNotice] = useState("");
@@ -322,40 +321,6 @@ export default function AdminListingForm({
       : form;
     setForm(nextForm);
     saveMutation.mutate(nextForm);
-  };
-
-  const uploadMedia = async (files: FileList | null) => {
-    if (!files?.length || !form.id) return;
-    setUploading(true);
-    try {
-      await withAdminFeedback(
-        async () => {
-          const body = new FormData();
-          body.set("ownerType", "property");
-          body.set("ownerId", form.id as string);
-          for (const file of Array.from(files)) body.append("files", file);
-          const response = await fetch("/api/admin/media", {
-            method: "POST",
-            body,
-          });
-          const result = await response.json();
-          if (!response.ok) throw new Error(result.error ?? "Upload failed.");
-          return result;
-        },
-        {
-          loadingMessage: `Uploading ${files.length} image${files.length === 1 ? "" : "s"}...`,
-          successMessage: `${files.length} image${files.length === 1 ? "" : "s"} uploaded.`,
-          errorMessage: "Unable to upload the selected images.",
-        },
-      );
-      await queryClient.invalidateQueries({
-        queryKey: queryKeys.admin.property(initialSlug ?? "new"),
-      });
-    } catch {
-      // The shared admin feedback layer presents the error toast.
-    } finally {
-      setUploading(false);
-    }
   };
 
   if (listingQuery.isPending && mode === "edit") {
@@ -985,12 +950,13 @@ export default function AdminListingForm({
                     />
                   </div>
                   {option.id ? (
-                    <AdminRoomImages roomId={option.id} />
+                    <AdminListingImages owner="room" ownerId={option.id} />
                   ) : (
-                    <div className="admin-form-full admin-room-images">
+                    <div className="admin-form-full admin-listing-images">
                       <strong>Room images</strong>
                       <p>
-                        Save the listing to upload up to 3 photos for this room.
+                        Save the listing to upload up to {ROOM_IMAGE_LIMIT}{" "}
+                        photos for this room.
                       </p>
                     </div>
                   )}
@@ -1086,25 +1052,11 @@ export default function AdminListingForm({
               <div>
                 <span>Step 5 of 5</span>
                 <h2>Property media</h2>
-                <p>Upload property images to Supabase Storage.</p>
+                <p>Upload and manage photos for this property.</p>
               </div>
             </div>
             {form.id ? (
-              <label className="admin-upload-zone admin-listing-upload">
-                <input
-                  type="file"
-                  accept="image/jpeg,image/png,image/webp,image/avif"
-                  multiple
-                  disabled={uploading}
-                  onChange={(event) => uploadMedia(event.target.files)}
-                />
-                <ImagePlus aria-hidden="true" />
-                <strong>
-                  {uploading ? "Uploading..." : "Upload listing images"}
-                </strong>
-                <span>JPG, PNG, WebP or AVIF · maximum 10MB each</span>
-                <span className="admin-upload-action">Choose images</span>
-              </label>
+              <AdminListingImages owner="property" ownerId={form.id} />
             ) : (
               <div className="admin-location-placeholder">
                 Save the new property first, then return here to upload images.

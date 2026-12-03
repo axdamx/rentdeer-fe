@@ -19,7 +19,7 @@ export type RentalUnit = {
   internalCode?: string;
   variant?: string;
   roomType: RoomType;
-  image: string;
+  image: string | null;
   gallery?: string[];
   monthlyRent: number;
   maximumRent?: number;

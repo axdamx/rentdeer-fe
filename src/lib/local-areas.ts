@@ -13,6 +13,16 @@ export const localAreas = [
 ] as const;
 
 export type LocalAreaKey = (typeof localAreas)[number]["key"];
+type LocalArea = (typeof localAreas)[number];
+
+const localAreaAliases: Partial<Record<LocalAreaKey, readonly string[]>> = {
+  cheras: ["Bandar Sri Permaisuri"],
+};
+
+export function localAreaNames(area: LocalArea) {
+  return [area.name, ...(localAreaAliases[area.key] ?? [])];
+}
+
 export const localAreaInputSchema = z.object({
   areaKey: z.enum(localAreas.map((area) => area.key)),
   propertyIds: z
@@ -58,17 +68,30 @@ export type LocalAreasResponse = {
 };
 
 const normalized = (value?: string | null) => value?.trim().toLowerCase() ?? "";
+
+export function findLocalArea(value?: string | null) {
+  const name = normalized(value);
+  return localAreas.find(
+    (area) => area.key === name || normalized(area.name) === name,
+  );
+}
+
+export function findLocalRegion(value: string) {
+  const name = normalized(value);
+  return localAreas.find((area) => normalized(area.region) === name)?.region;
+}
+
 export function resolveLocalArea(property: {
   city: string;
   area?: string | null;
 }) {
+  const area = normalized(property.area);
+  const city = normalized(property.city);
+  const matchesName = (location: LocalArea, name: string) =>
+    localAreaNames(location).some((label) => normalized(label) === name);
   return (
-    localAreas.find(
-      (area) => normalized(area.name) === normalized(property.area),
-    ) ??
-    localAreas.find(
-      (area) => normalized(area.name) === normalized(property.city),
-    )
+    localAreas.find((location) => matchesName(location, area)) ??
+    localAreas.find((location) => matchesName(location, city))
   );
 }
 
@@ -78,14 +101,13 @@ export function matchesPropertyLocation(
 ) {
   if (selected === "All locations") return true;
   const area = resolveLocalArea(property);
-  const selectedArea = localAreas.find(
-    (item) => item.name === selected || item.key === selected,
-  );
+  const selectedArea = findLocalArea(selected);
   if (selectedArea) return area?.key === selectedArea.key;
-  if (["Kuala Lumpur", "Petaling Jaya", "Puchong"].includes(selected)) {
+  const region = findLocalRegion(selected);
+  if (region) {
     return area
-      ? area.region === selected
-      : normalized(property.city) === normalized(selected);
+      ? area.region === region
+      : normalized(property.city) === normalized(region);
   }
   return (
     normalized(property.city) === normalized(selected) ||

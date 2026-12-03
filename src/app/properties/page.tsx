@@ -270,7 +270,7 @@ function PropertiesBrowser() {
                 </div>
               </label>
               <label>
-                <span>City</span>
+                <span>Location</span>
                 <select
                   value={city}
                   onChange={(event) =>
