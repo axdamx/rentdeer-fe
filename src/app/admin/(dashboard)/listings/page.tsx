@@ -9,13 +9,7 @@ import {
   Search,
   SlidersHorizontal,
 } from "lucide-react";
-import {
-  type FormEvent,
-  type PointerEvent,
-  useDeferredValue,
-  useRef,
-  useState,
-} from "react";
+import { type FormEvent, useDeferredValue, useState } from "react";
 import AdminPageHeader from "@/components/admin/admin-page-header";
 import Link from "@/components/navigation-link";
 import { Button } from "@/components/ui/button";
@@ -32,21 +26,14 @@ import { withAdminFeedback } from "@/lib/admin-feedback";
 import { apiRequest } from "@/lib/api-client";
 import type { Property } from "@/lib/properties";
 import { queryKeys } from "@/lib/query-keys";
+import { useAdminReorder } from "@/lib/use-admin-reorder";
 
 const pageSize = 25;
 
 type ListingMove = { id: string; position: number; expectedTargetId?: string };
-type ListingDrag = {
-  id: string;
-  pointerId: number;
-  x: number;
-  y: number;
-  active: boolean;
-};
-
-function listingAtPointer(event: PointerEvent<HTMLButtonElement>) {
+function listingAtPointer(x: number, y: number) {
   return document
-    .elementFromPoint(event.clientX, event.clientY)
+    .elementFromPoint(x, y)
     ?.closest<HTMLTableRowElement>("tr[data-listing-id]")?.dataset.listingId;
 }
 
@@ -55,11 +42,7 @@ export default function AdminListingsPage() {
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("all");
   const [page, setPage] = useState(1);
-  const [draggedId, setDraggedId] = useState<string | null>(null);
-  const [dropTarget, setDropTarget] = useState<string | null>(null);
   const [editingPosition, setEditingPosition] = useState<string | null>(null);
-  const drag = useRef<ListingDrag | null>(null);
-  const suppressHandleClick = useRef(false);
   const deferredSearch = useDeferredValue(search);
   const filters = { query: deferredSearch, status, page };
   const propertiesQuery = useQuery({
@@ -113,56 +96,23 @@ export default function AdminListingsPage() {
   });
   const canReorder =
     !filtered && !propertiesQuery.isFetching && !moveMutation.isPending;
-  const draggedIndex = properties.findIndex((item) => item.id === draggedId);
-
-  const clearDrag = () => {
-    drag.current = null;
-    setDraggedId(null);
-    setDropTarget(null);
-  };
-
-  const startDrag = (event: PointerEvent<HTMLButtonElement>, id: string) => {
-    if (!canReorder || !event.isPrimary || event.button !== 0) return;
-    suppressHandleClick.current = false;
-    drag.current = {
-      id,
-      pointerId: event.pointerId,
-      x: event.clientX,
-      y: event.clientY,
-      active: false,
-    };
-    event.currentTarget.setPointerCapture(event.pointerId);
-  };
-
-  const moveDrag = (event: PointerEvent<HTMLButtonElement>) => {
-    const start = drag.current;
-    if (!start || start.pointerId !== event.pointerId) return;
-    if (!start.active) {
-      if (Math.hypot(event.clientX - start.x, event.clientY - start.y) < 6)
-        return;
-      start.active = true;
-      suppressHandleClick.current = true;
-      setDraggedId(start.id);
-    }
-    const id = listingAtPointer(event);
-    setDropTarget(id && id !== start.id ? id : null);
-  };
-
-  const finishDrag = (event: PointerEvent<HTMLButtonElement>) => {
-    const start = drag.current;
-    if (!start || start.pointerId !== event.pointerId) return;
-    const id = start.active ? listingAtPointer(event) : undefined;
-    clearDrag();
-    if (!canReorder || !id || id === start.id) return;
-    const targetIndex = properties.findIndex((item) => item.id === id);
-    if (targetIndex >= 0) {
-      moveMutation.mutate({
-        id: start.id,
-        position: firstPosition + targetIndex,
-        expectedTargetId: id,
-      });
-    }
-  };
+  const reorder = useAdminReorder({
+    canReorder,
+    targetAt: listingAtPointer,
+    onMove: (id, targetId) => {
+      const targetIndex = properties.findIndex((item) => item.id === targetId);
+      if (targetIndex >= 0) {
+        moveMutation.mutate({
+          id,
+          position: firstPosition + targetIndex,
+          expectedTargetId: targetId,
+        });
+      }
+    },
+  });
+  const draggedIndex = properties.findIndex(
+    (item) => item.id === reorder.draggedId,
+  );
 
   const submitPosition = (
     event: FormEvent<HTMLFormElement>,
@@ -260,7 +210,7 @@ export default function AdminListingsPage() {
               {properties.map((property, index) => {
                 const id = property.id;
                 const position = firstPosition + index;
-                const isDropTarget = id === dropTarget;
+                const isDropTarget = id === reorder.dropTarget;
                 const available = property.units.filter(
                   (unit) => unit.available,
                 ).length;
@@ -272,7 +222,7 @@ export default function AdminListingsPage() {
                   <tr
                     key={property.slug}
                     data-listing-id={id}
-                    data-dragging={id === draggedId || undefined}
+                    data-dragging={id === reorder.draggedId || undefined}
                     data-drop={
                       isDropTarget
                         ? index < draggedIndex
@@ -296,20 +246,10 @@ export default function AdminListingsPage() {
                                 className="admin-listing-order-handle"
                                 aria-label={`Change position for ${property.title}, currently ${position}`}
                                 disabled={!canReorder}
-                                onPointerDown={(event) => startDrag(event, id)}
-                                onPointerMove={moveDrag}
-                                onPointerUp={finishDrag}
-                                onPointerCancel={clearDrag}
-                                onLostPointerCapture={clearDrag}
-                                onClickCapture={(event) => {
-                                  if (
-                                    suppressHandleClick.current &&
-                                    event.detail > 0
-                                  ) {
-                                    event.preventDefault();
-                                    event.stopPropagation();
-                                  }
-                                }}
+                                onPointerDown={(event) =>
+                                  reorder.startDrag(event, id)
+                                }
+                                onClickCapture={reorder.preventDragClick}
                               />
                             }
                           >

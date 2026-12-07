@@ -241,7 +241,10 @@ function mapProperty(row: PropertyRow): Property {
     ...new Set([propertyImage, ...mediaGallery(row.media_assets)]),
   ];
   const units = [...(row.rental_options ?? [])]
-    .sort((a, b) => a.sort_order - b.sort_order)
+    .sort(
+      (a, b) =>
+        a.sort_order - b.sort_order || (a.id ?? "").localeCompare(b.id ?? ""),
+    )
     .map(mapRentalOption);
 
   return {

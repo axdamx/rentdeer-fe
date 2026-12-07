@@ -433,7 +433,9 @@ test("property and room galleries keep their own photos in cover-first order", a
   });
   const rentalOptions = [
     {
+      id: "room-a",
       slug: "with-images",
+      sort_order: 0,
       media_assets: [
         media("second", 0),
         media("cover", 6, true),
@@ -444,7 +446,7 @@ test("property and room galleries keep their own photos in cover-first order", a
         media("fourth", 2),
       ],
     },
-    { slug: "without-images", media_assets: [] },
+    { id: "room-b", slug: "without-images", sort_order: 0, media_assets: [] },
   ];
   const client = new PostgrestClient(`${storageBase}/rest/v1`, {
     fetch: async (requestUrl) => {
@@ -466,7 +468,7 @@ test("property and room galleries keep their own photos in cover-first order", a
           media("pool", 2),
           media("gym", 3),
         ],
-        rental_options: rentalOptions,
+        rental_options: [...rentalOptions].reverse(),
       });
     },
   });
@@ -496,6 +498,69 @@ test("property and room galleries keep their own photos in cover-first order", a
     page: 1,
   });
   assert.deepEqual(roomPage.data, result.units);
+});
+
+test("room reordering is scoped to the listing and rejects stale positions", async () => {
+  const first = "00000000-0000-4000-8000-000000000001";
+  const second = "00000000-0000-4000-8000-000000000002";
+  let admin = false;
+  let rpcError = null;
+  const calls = [];
+  const { PATCH } = load(
+    "../src/app/api/admin/properties/[slug]/rental-options/order/route.ts",
+    {
+      "next/cache": { revalidatePath: (path) => calls.push(path) },
+      "@/lib/auth": { getAdminUser: async () => admin },
+      "@/lib/supabase/server": {
+        createClient: async () => ({
+          from: () => ({
+            select: () => ({
+              eq: (field, value) => {
+                assert.deepEqual([field, value], ["slug", "test-residence"]);
+                return {
+                  maybeSingle: async () => ({
+                    data: { id: "property-id" },
+                    error: null,
+                  }),
+                };
+              },
+            }),
+          }),
+          rpc: async (name, args) => {
+            calls.push([name, args]);
+            return { error: rpcError };
+          },
+        }),
+      },
+    },
+  );
+  const move = (order) =>
+    PATCH(
+      new Request(
+        "https://rentdeer.example/api/admin/properties/test-residence/rental-options/order",
+        {
+          method: "PATCH",
+          body: JSON.stringify({ order, expectedOrder: [first, second] }),
+        },
+      ),
+      { params: Promise.resolve({ slug: "test-residence" }) },
+    );
+  assert.equal((await move([second, first])).status, 401);
+  admin = true;
+  assert.equal((await move([second])).status, 400);
+  rpcError = { code: "40001" };
+  assert.equal((await move([second, first])).status, 409);
+  rpcError = null;
+  assert.equal((await move([second, first])).status, 200);
+  assert.deepEqual(calls[0], [
+    "set_rental_option_order",
+    {
+      listing_id: "property-id",
+      ordered_room_ids: [second, first],
+      expected_room_ids: [first, second],
+    },
+  ]);
+  assert.equal(calls.at(-1), "/properties/test-residence");
 });
 
 test("property information and 360 tours survive validation, saving and reopening", async () => {

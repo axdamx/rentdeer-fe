@@ -1966,9 +1966,23 @@
   border-radius: 9px;
   padding: 20px;
 }
+.admin-rental-option-card + .admin-rental-option-card {
+  margin-top: 24px;
+}
+.admin-rental-option-card[data-dragging] {
+  opacity: 0.55;
+}
+.admin-rental-option-card[data-drop="above"] {
+  box-shadow: 0 -3px var(--admin-green);
+}
+.admin-rental-option-card[data-drop="below"] {
+  box-shadow: 0 3px var(--admin-green);
+}
 .admin-rental-option-card > div:first-child {
   align-items: center;
   display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
   justify-content: space-between;
   margin-bottom: 20px;
 }

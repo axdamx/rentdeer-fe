@@ -6,6 +6,7 @@ import {
   ArrowRight,
   Check,
   ExternalLink,
+  GripVertical,
   LocateFixed,
   Plus,
   Save,
@@ -20,6 +21,14 @@ import Listing360Tour from "@/components/listing-360-tour";
 import Link from "@/components/navigation-link";
 import PropertyLocationMap from "@/components/property-location-map";
 import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -39,6 +48,7 @@ import { defaultPropertyDetails } from "@/lib/property-details";
 import { propertyLocation } from "@/lib/property-location";
 import { queryKeys } from "@/lib/query-keys";
 import { ROOM_IMAGE_LIMIT } from "@/lib/room-images";
+import { useAdminReorder } from "@/lib/use-admin-reorder";
 import { useRouter } from "@/lib/use-navigation-router";
 
 const steps = [
@@ -49,7 +59,19 @@ const steps = [
   "Media",
 ];
 
-const emptyOption = (): RentalOptionInput => ({
+type RentalOptionDraft = RentalOptionInput & { editorKey: string };
+type ListingDraft = Omit<PropertyInput, "rentalOptions"> & {
+  rentalOptions: RentalOptionDraft[];
+};
+
+function roomAtPointer(x: number, y: number) {
+  return document
+    .elementFromPoint(x, y)
+    ?.closest<HTMLElement>("[data-room-order-key]")?.dataset.roomOrderKey;
+}
+
+const emptyOption = (editorKey: string): RentalOptionDraft => ({
+  editorKey,
   slug: "",
   title: "",
   internalCode: "",
@@ -72,7 +94,7 @@ const emptyOption = (): RentalOptionInput => ({
   sortOrder: 0,
 });
 
-const emptyProperty = (): PropertyInput => ({
+const emptyProperty = (): ListingDraft => ({
   slug: "",
   title: "",
   description: "",
@@ -95,7 +117,7 @@ const emptyProperty = (): PropertyInput => ({
   bookingSteps: [...defaultPropertyDetails.bookingSteps],
   availabilityLabel: defaultPropertyDetails.availability,
   responseTime: defaultPropertyDetails.responseTime,
-  rentalOptions: [emptyOption()],
+  rentalOptions: [emptyOption("first-rental-option")],
 });
 
 export default function AdminListingForm({
@@ -108,7 +130,11 @@ export default function AdminListingForm({
   const router = useRouter();
   const queryClient = useQueryClient();
   const [step, setStep] = useState(0);
-  const [form, setForm] = useState<PropertyInput>(emptyProperty);
+  const [form, setForm] = useState<ListingDraft>(emptyProperty);
+  const [savedRoomOrder, setSavedRoomOrder] = useState<string[]>([]);
+  const [editingRoomPosition, setEditingRoomPosition] = useState<string | null>(
+    null,
+  );
   const [customFacility, setCustomFacility] = useState("");
   const [locating, setLocating] = useState(false);
   const [locationNotice, setLocationNotice] = useState("");
@@ -120,8 +146,9 @@ export default function AdminListingForm({
     longitude: form.longitude ?? undefined,
   });
 
+  const listingKey = queryKeys.admin.property(initialSlug ?? "new");
   const listingQuery = useQuery({
-    queryKey: queryKeys.admin.property(initialSlug ?? "new"),
+    queryKey: listingKey,
     queryFn: () =>
       withAdminFeedback(
         () =>
@@ -135,11 +162,22 @@ export default function AdminListingForm({
   });
 
   useEffect(() => {
-    if (listingQuery.data?.data) setForm(listingQuery.data.data);
+    const listing = listingQuery.data?.data;
+    if (!listing) return;
+    setSavedRoomOrder(
+      listing.rentalOptions.flatMap((option) => (option.id ? [option.id] : [])),
+    );
+    setForm({
+      ...listing,
+      rentalOptions: listing.rentalOptions.map((option, index) => ({
+        ...option,
+        editorKey: option.id ?? `rental-option-${index}`,
+      })),
+    });
   }, [listingQuery.data]);
 
   const saveMutation = useMutation({
-    mutationFn: (payload: PropertyInput) =>
+    mutationFn: (payload: ListingDraft) =>
       withAdminFeedback(
         () =>
           apiRequest<{ data: Property }>(
@@ -148,7 +186,15 @@ export default function AdminListingForm({
               : "/api/admin/properties",
             {
               method: mode === "edit" ? "PATCH" : "POST",
-              body: JSON.stringify(payload),
+              body: JSON.stringify({
+                ...payload,
+                rentalOptions: payload.rentalOptions.map(
+                  ({ editorKey: _editorKey, ...option }, sortOrder) => ({
+                    ...option,
+                    sortOrder,
+                  }),
+                ),
+              }),
             },
           ),
         {
@@ -162,14 +208,24 @@ export default function AdminListingForm({
         },
       ),
     onSuccess: async ({ data }) => {
-      await queryClient.invalidateQueries({
-        queryKey: ["admin", "properties"],
-      });
-      await queryClient.invalidateQueries({ queryKey: ["properties"] });
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["admin", "properties"] }),
+        queryClient.invalidateQueries({ queryKey: ["properties"] }),
+        queryClient.invalidateQueries({
+          queryKey: ["rental-options", data.slug],
+        }),
+        queryClient.invalidateQueries({
+          queryKey: listingKey,
+          refetchType: "none",
+        }),
+      ]);
       if (mode === "create") {
         router.replace(`/admin/listings/${data.slug}`);
         router.refresh();
       } else {
+        setSavedRoomOrder(
+          data.units.flatMap((unit) => (unit.id ? [unit.id] : [])),
+        );
         const savedRoomIds = new Map(
           data.units.map((unit) => [unit.slug, unit.id]),
         );
@@ -188,9 +244,89 @@ export default function AdminListingForm({
     },
   });
 
-  const setField = <K extends keyof PropertyInput>(
+  const roomOrderMutation = useMutation({
+    mutationFn: (order: string[]) =>
+      withAdminFeedback(
+        () =>
+          apiRequest(
+            `/api/admin/properties/${encodeURIComponent(initialSlug ?? "")}/rental-options/order`,
+            {
+              method: "PATCH",
+              body: JSON.stringify({ order, expectedOrder: savedRoomOrder }),
+            },
+          ),
+        {
+          loadingMessage: "Saving room order...",
+          successMessage: "Room order saved.",
+        },
+      ),
+    onSuccess: async (_result, order) => {
+      const positions = new Map(order.map((id, index) => [id, index]));
+      setSavedRoomOrder(order);
+      setForm((current) => ({
+        ...current,
+        rentalOptions: [...current.rentalOptions].sort(
+          (a, b) =>
+            (positions.get(a.id ?? "") ?? Infinity) -
+            (positions.get(b.id ?? "") ?? Infinity),
+        ),
+      }));
+      await queryClient.invalidateQueries({
+        queryKey: ["rental-options", initialSlug],
+      });
+    },
+    onSettled: () =>
+      queryClient.invalidateQueries({
+        queryKey: listingKey,
+        refetchType: "none",
+      }),
+  });
+  const saving = saveMutation.isPending || roomOrderMutation.isPending;
+  const autoSaveRoomOrder =
+    mode === "edit" &&
+    Boolean(initialSlug) &&
+    form.rentalOptions.length === savedRoomOrder.length &&
+    form.rentalOptions.every(
+      (option) => option.id && savedRoomOrder.includes(option.id),
+    );
+  const canReorderRooms = form.rentalOptions.length > 1 && !saving;
+  const moveRoom = (key: string, targetIndex: number) => {
+    const options = [...form.rentalOptions];
+    const index = options.findIndex((option) => option.editorKey === key);
+    if (
+      !canReorderRooms ||
+      !Number.isInteger(targetIndex) ||
+      index < 0 ||
+      targetIndex < 0 ||
+      targetIndex >= options.length ||
+      index === targetIndex
+    )
+      return;
+    const [moved] = options.splice(index, 1);
+    options.splice(targetIndex, 0, moved);
+    if (autoSaveRoomOrder) {
+      roomOrderMutation.mutate(options.map((option) => option.id ?? ""));
+    } else {
+      setForm((current) => ({ ...current, rentalOptions: options }));
+    }
+  };
+  const reorder = useAdminReorder({
+    canReorder: canReorderRooms,
+    targetAt: roomAtPointer,
+    onMove: (key, target) =>
+      moveRoom(
+        key,
+        form.rentalOptions.findIndex((option) => option.editorKey === target),
+      ),
+    autoScroll: true,
+  });
+  const draggedIndex = form.rentalOptions.findIndex(
+    (option) => option.editorKey === reorder.draggedId,
+  );
+
+  const setField = <K extends keyof ListingDraft>(
     field: K,
-    value: PropertyInput[K],
+    value: ListingDraft[K],
   ) => setForm((current) => ({ ...current, [field]: value }));
 
   const setOption = <K extends keyof RentalOptionInput>(
@@ -277,6 +413,7 @@ export default function AdminListingForm({
   };
 
   const save = (status?: PropertyInput["status"]) => {
+    if (saving) return;
     const validation = propertyInputSchema.safeParse(form);
     const informationFields = new Set([
       "highlights",
@@ -342,14 +479,14 @@ export default function AdminListingForm({
           <Button
             variant="outline"
             onClick={() => save("draft")}
-            disabled={saveMutation.isPending}
+            disabled={saving}
           >
             <Save aria-hidden="true" /> Save draft
           </Button>
           <Button
             className="admin-primary-button"
             onClick={() => save(form.status)}
-            disabled={saveMutation.isPending}
+            disabled={saving}
           >
             {saveMutation.isPending
               ? "Saving..."
@@ -663,14 +800,20 @@ export default function AdminListingForm({
               <div>
                 <span>Step 3 of 5</span>
                 <h2>Rental options</h2>
-                <p>Create the sub-listings available inside this property.</p>
+                <p>
+                  Drag the numbered handles or select a handle to set a
+                  position. Published rental options follow this order.
+                  {!autoSaveRoomOrder &&
+                    " Save the listing to apply the order."}
+                </p>
               </div>
               <Button
                 variant="outline"
+                disabled={saving}
                 onClick={() =>
                   setField("rentalOptions", [
                     ...form.rentalOptions,
-                    { ...emptyOption(), sortOrder: form.rentalOptions.length },
+                    emptyOption(crypto.randomUUID()),
                   ])
                 }
               >
@@ -680,9 +823,83 @@ export default function AdminListingForm({
             {form.rentalOptions.map((option, index) => (
               <div
                 className="admin-rental-option-card"
-                key={option.id ?? index}
+                key={option.editorKey}
+                data-room-order-key={option.editorKey}
+                data-dragging={
+                  option.editorKey === reorder.draggedId ? true : undefined
+                }
+                data-drop={
+                  option.editorKey === reorder.dropTarget
+                    ? index < draggedIndex
+                      ? "above"
+                      : "below"
+                    : undefined
+                }
               >
                 <div>
+                  {form.rentalOptions.length > 1 && (
+                    <Dialog
+                      open={editingRoomPosition === option.editorKey}
+                      onOpenChange={(open) =>
+                        setEditingRoomPosition(open ? option.editorKey : null)
+                      }
+                    >
+                      <DialogTrigger
+                        render={
+                          <button
+                            type="button"
+                            className="admin-listing-order-handle"
+                            aria-label={`Change position for ${option.title || "rental option"}, currently ${index + 1}`}
+                            disabled={!canReorderRooms}
+                            onPointerDown={(event) =>
+                              reorder.startDrag(event, option.editorKey)
+                            }
+                            onClickCapture={reorder.preventDragClick}
+                          />
+                        }
+                      >
+                        <GripVertical aria-hidden="true" /> {index + 1}
+                      </DialogTrigger>
+                      <DialogContent>
+                        <DialogHeader>
+                          <DialogTitle>
+                            Move {option.title || `rental option ${index + 1}`}
+                          </DialogTitle>
+                          <DialogDescription>
+                            Choose a position from 1 to{" "}
+                            {form.rentalOptions.length}.
+                          </DialogDescription>
+                        </DialogHeader>
+                        <form
+                          className="admin-listing-order-form"
+                          onSubmit={(event) => {
+                            event.preventDefault();
+                            const position = Number(
+                              new FormData(event.currentTarget).get("position"),
+                            );
+                            moveRoom(option.editorKey, position - 1);
+                            setEditingRoomPosition(null);
+                          }}
+                        >
+                          <label htmlFor={`room-position-${option.editorKey}`}>
+                            Position
+                            <Input
+                              id={`room-position-${option.editorKey}`}
+                              type="number"
+                              name="position"
+                              min={1}
+                              max={form.rentalOptions.length}
+                              defaultValue={index + 1}
+                              required
+                            />
+                          </label>
+                          <Button type="submit" disabled={!canReorderRooms}>
+                            Move rental option
+                          </Button>
+                        </form>
+                      </DialogContent>
+                    </Dialog>
+                  )}
                   <strong>
                     Rental option {String(index + 1).padStart(2, "0")}
                   </strong>
@@ -690,6 +907,7 @@ export default function AdminListingForm({
                   {form.rentalOptions.length > 1 && (
                     <Button
                       variant="outline"
+                      disabled={saving}
                       aria-label={`Remove rental option ${index + 1}`}
                       onClick={() =>
                         setField(
@@ -1086,7 +1304,7 @@ export default function AdminListingForm({
             <Button
               className="admin-primary-button"
               onClick={() => save(form.status)}
-              disabled={saveMutation.isPending}
+              disabled={saving}
             >
               <Save aria-hidden="true" /> Save listing
             </Button>
