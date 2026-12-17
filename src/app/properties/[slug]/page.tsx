@@ -1,10 +1,10 @@
+import { MapPin } from "lucide-react";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import ListingWhatsappLink from "@/components/listing-whatsapp-link";
 import Link from "@/components/navigation-link";
 import PropertyGallery from "@/components/property-gallery";
 import PropertyLocationSection from "@/components/property-location-section";
-import PropertyShareDialog from "@/components/property-share-dialog";
 import RentalOptionsBrowser from "@/components/rental-options-browser";
 import SiteFooter from "@/components/site-footer";
 import SiteHeader from "@/components/site-header";
@@ -46,7 +46,7 @@ export default async function PropertyDetailPage({
     total: totalOptions,
     available: availableOptions,
   } = overview;
-  const location = propertyLocation(property);
+  const mapsUrl = googleMapsUrl(propertyLocation(property));
   const transitConnections = property.transitConnections.flatMap(
     (connection) => {
       const station = transitStationById.get(connection.stationId);
@@ -100,11 +100,14 @@ export default async function PropertyDetailPage({
               <Link className="rd-yellow-button" href="#rental-options">
                 Choose a Rental Option <ArrowIcon />
               </Link>
-              <PropertyShareDialog
-                title={property.title}
-                address={location.address}
-                mapsUrl={googleMapsUrl(location)}
-              />
+              <a
+                className="property-maps-button"
+                href={mapsUrl}
+                target="_blank"
+                rel="noreferrer"
+              >
+                <MapPin size={16} aria-hidden="true" /> Google Maps
+              </a>
             </div>
           </div>
         </section>
