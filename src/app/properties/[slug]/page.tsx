@@ -4,10 +4,12 @@ import ListingWhatsappLink from "@/components/listing-whatsapp-link";
 import Link from "@/components/navigation-link";
 import PropertyGallery from "@/components/property-gallery";
 import PropertyLocationSection from "@/components/property-location-section";
+import PropertyShareDialog from "@/components/property-share-dialog";
 import RentalOptionsBrowser from "@/components/rental-options-browser";
 import SiteFooter from "@/components/site-footer";
 import SiteHeader from "@/components/site-header";
 import { transitStationById } from "@/lib/listing-reference-data";
+import { googleMapsUrl, propertyLocation } from "@/lib/property-location";
 import { getPropertyOverviewBySlug } from "@/lib/property-repository";
 
 function ArrowIcon() {
@@ -44,6 +46,7 @@ export default async function PropertyDetailPage({
     total: totalOptions,
     available: availableOptions,
   } = overview;
+  const location = propertyLocation(property);
   const transitConnections = property.transitConnections.flatMap(
     (connection) => {
       const station = transitStationById.get(connection.stationId);
@@ -93,9 +96,16 @@ export default async function PropertyDetailPage({
               <span>Managed by</span>
               <strong>{property.managedBy}</strong>
             </div>
-            <Link className="rd-yellow-button" href="#rental-options">
-              Choose a Rental Option <ArrowIcon />
-            </Link>
+            <div className="property-detail-actions">
+              <Link className="rd-yellow-button" href="#rental-options">
+                Choose a Rental Option <ArrowIcon />
+              </Link>
+              <PropertyShareDialog
+                title={property.title}
+                address={location.address}
+                mapsUrl={googleMapsUrl(location)}
+              />
+            </div>
           </div>
         </section>
       </section>

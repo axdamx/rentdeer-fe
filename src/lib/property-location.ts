@@ -37,3 +37,11 @@ export function propertyLocation(
 
   return { address, coordinates };
 }
+
+export function googleMapsUrl({
+  address,
+  coordinates,
+}: ReturnType<typeof propertyLocation>) {
+  const query = coordinates ? coordinates.join(",") : `${address}, Malaysia`;
+  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`;
+}

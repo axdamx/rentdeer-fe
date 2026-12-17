@@ -10,6 +10,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
+import { googleMapsUrl } from "@/lib/property-location";
 
 type PropertyLocationMapProps = {
   address: string;
@@ -25,8 +26,7 @@ const PropertyMapCanvas = dynamic(() => import("./property-map-canvas"), {
 
 export default function PropertyLocationMap(props: PropertyLocationMapProps) {
   const { address, coordinates, propertyTitle } = props;
-  const query = coordinates ? coordinates.join(",") : `${address}, Malaysia`;
-  const googleMapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`;
+  const mapsUrl = googleMapsUrl({ address, coordinates });
   const hasMap = Boolean(coordinates || props.onCoordinatesChange);
 
   const map = (expanded = false) => (
@@ -73,7 +73,7 @@ export default function PropertyLocationMap(props: PropertyLocationMapProps) {
             <div className="property-map-dialog-canvas">{map(true)}</div>
             <a
               className="property-map-link"
-              href={googleMapsUrl}
+              href={mapsUrl}
               target="_blank"
               rel="noreferrer"
             >
@@ -101,7 +101,7 @@ export default function PropertyLocationMap(props: PropertyLocationMapProps) {
         </div>
         <a
           className="property-map-link"
-          href={googleMapsUrl}
+          href={mapsUrl}
           target="_blank"
           rel="noreferrer"
         >

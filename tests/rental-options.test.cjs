@@ -71,7 +71,22 @@ const overrides = {
   "@/lib/rental-options": rental,
 };
 const repository = load("../src/lib/property-repository.ts", overrides);
-const { propertyLocation } = load("../src/lib/property-location.ts");
+const { googleMapsUrl, propertyLocation } = load(
+  "../src/lib/property-location.ts",
+);
+
+test("Google Maps links prefer the saved pin and fall back to the encoded address", () => {
+  const address = "Block A & B, Jalan #2, Kuala Lumpur";
+  const base = "https://www.google.com/maps/search/?api=1&query=";
+  assert.equal(
+    googleMapsUrl({ address, coordinates: [3.14, 101.69] }),
+    `${base}3.14%2C101.69`,
+  );
+  assert.equal(
+    googleMapsUrl({ address, coordinates: null }),
+    base + encodeURIComponent(`${address}, Malaysia`),
+  );
+});
 
 test("listing maps use the saved address and coordinates, including zero, with no fabricated pin", () => {
   const property = {
